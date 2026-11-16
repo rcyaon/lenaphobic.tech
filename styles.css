@@ -48,6 +48,9 @@ body {
 }
 
 .desktop {
+    /* Side margin for the scattered windows: tight (24px) on smaller screens, and on wide
+       screens the windows stay within a centered 1400px span instead of drifting apart. */
+    --side: max(24px, calc((100% - 1400px) / 2));
     width: 100vw;
     height: 100vh;
     max-height: 100dvh;
@@ -292,7 +295,7 @@ body {
 /* File Explorer Window */
 .file-explorer {
     top: 40px;
-    left: 35px;
+    left: var(--side);
     width: 410px;
     height: 270px;
     z-index: 10;
@@ -410,10 +413,6 @@ body {
     box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.2);
     display: flex;
     flex-direction: column;
-}
-
-.project-modal__panel--gallery {
-    width: min(680px, 100%);
 }
 
 .project-modal__panel--more-work {
@@ -616,13 +615,6 @@ body {
     border-top: 1px solid #d0d0d0;
 }
 
-.project-modal__media--gallery {
-    margin-top: 6px;
-    padding-top: 0;
-    border-top: none;
-    background: transparent;
-}
-
 /* Interleaved project image: room above rule (after copy) and below rule (before image), like main media block */
 .project-modal__media--section {
     margin-top: 18px;
@@ -679,12 +671,6 @@ body {
     gap: 0;
 }
 
-.project-modal__body--more-work .project-modal__experience-block {
-    display: flex;
-    flex-direction: column;
-    gap: var(--mw-gap-tight);
-}
-
 .project-modal__body--more-work .project-modal__panel-heading--band {
     margin: 0;
     padding: 7px 14px;
@@ -724,25 +710,6 @@ body {
     align-items: flex-start;
 }
 
-/* One indent level of an ancestor: blank, or a │ spanning the whole row
-   (wrapped lines included). */
-.project-modal__tree-gutter {
-    position: relative;
-    flex-shrink: 0;
-    width: var(--tree-indent);
-    align-self: stretch;
-}
-
-.project-modal__tree-gutter--bar::before {
-    content: "";
-    position: absolute;
-    left: var(--tree-stroke-x);
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background-color: #9a9a9a;
-}
-
 /* "├── " / "└── ". */
 .project-modal__tree-branch {
     position: relative;
@@ -765,19 +732,6 @@ body {
     bottom: 0;
     width: 1px;
     background-color: #9a9a9a;
-}
-
-.project-modal__tree-ht {
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    line-height: var(--tree-lh);
-}
-
-/* A program inside a category folder: bold, but not shouted like the folder. */
-.project-modal__tree-name {
-    font-weight: 600;
-    line-height: var(--tree-lh);
 }
 
 .project-modal__tree-row p {
@@ -842,7 +796,6 @@ body {
     align-items: start;
 }
 
-
 .project-modal__body:not(.project-modal__body--more-work)
     .project-modal__section-split-copy,
 .project-modal__body:not(.project-modal__body--more-work)
@@ -869,208 +822,6 @@ body {
         .project-modal__section-split {
         grid-template-columns: 1fr;
     }
-}
-
-.project-modal__gallery {
-    margin-top: 4px;
-    padding: 0;
-    background: transparent;
-}
-
-.project-modal__gallery-stage {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 0;
-}
-
-.project-modal__gallery-center {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-}
-
-.project-modal__gallery-frame {
-    width: 100%;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    max-height: none;
-    overflow: visible;
-    line-height: 0;
-}
-
-/* Shrink-wrap border around intrinsic image/video size (avoids pillarboxing inside the frame). */
-.project-modal__gallery-mat {
-    display: inline-block;
-    max-width: 100%;
-    vertical-align: top;
-    border: 1px solid #6f6f6f;
-    line-height: 0;
-    box-sizing: border-box;
-    background: transparent;
-}
-
-.project-modal__gallery-image {
-    display: block;
-    max-width: 100%;
-    max-height: min(70vh, 520px);
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    vertical-align: top;
-    border: none;
-    background: transparent;
-    box-sizing: border-box;
-}
-
-.project-modal__gallery-video {
-    display: block;
-    max-width: 100%;
-    max-height: min(70vh, 520px);
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    vertical-align: top;
-    border: none;
-    background: transparent;
-    box-sizing: border-box;
-}
-
-.project-modal__gallery-embed {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: min(70vh, 520px);
-    max-height: min(70vh, 520px);
-    border: 1px solid #6f6f6f;
-    box-shadow: none;
-    background: #1a1a1a;
-    box-sizing: border-box;
-}
-
-/* YouTube IFrame API: chromeless player only (no custom transport row) */
-.project-modal__gallery-frame--yt {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    justify-content: flex-start;
-    padding-bottom: 8px;
-}
-
-.project-modal__gallery-yt-host {
-    position: relative;
-    width: 100%;
-    height: min(70vh, 520px);
-    max-height: min(70vh, 520px);
-    flex-shrink: 0;
-    border: 1px solid #6f6f6f;
-    box-shadow: none;
-    background: #1a1a1a;
-    overflow: hidden;
-    box-sizing: border-box;
-}
-
-.project-modal__gallery-yt-host iframe {
-    width: 100% !important;
-    height: 100% !important;
-    border: 0;
-}
-
-.project-modal__gallery-nav {
-    flex-shrink: 0;
-    align-self: center;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    min-height: 23px;
-    padding: 0;
-    background: transparent;
-    border: none;
-    color: #1a1a1a;
-    font-size: 0;
-    line-height: 0;
-    cursor: pointer;
-    text-decoration: none;
-    user-select: none;
-    transition: color 0.1s;
-}
-
-.project-modal__gallery-nav::before {
-    content: "";
-    display: block;
-    width: 7px;
-    height: 7px;
-    border-left: 1px solid currentColor;
-    border-bottom: 1px solid currentColor;
-    transform: rotate(45deg);
-}
-
-.project-modal__gallery-nav--next::before {
-    transform: rotate(-135deg);
-}
-
-.project-modal__gallery-nav:hover:not(:disabled) {
-    color: #6f6f6f;
-}
-
-.project-modal__gallery-nav:active:not(:disabled) {
-    color: #9a9a9a;
-}
-
-.project-modal__gallery-nav:focus-visible {
-    outline: 1px solid #1a1a1a;
-    outline-offset: 1px;
-}
-
-.project-modal__gallery-nav:disabled {
-    opacity: 0.35;
-    cursor: default;
-    background: transparent;
-}
-
-/* .project-modal__body p zeros top margin — override for gallery meta rows */
-.project-modal__body .project-modal__gallery-counter {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    color: #3d3d3d;
-    text-align: center;
-    background: transparent;
-    border: none;
-    line-height: 1.4;
-}
-
-.project-modal__body .project-modal__gallery-caption {
-    margin: 0;
-    padding: 0;
-    padding-bottom: 7px;
-    width: 100%;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11px;
-    line-height: 1.55;
-    color: #1a1a1a;
-    text-align: center;
-}
-
-.project-modal__gallery-caption:empty {
-    display: none;
 }
 
 .project-modal__media-heading {
@@ -1115,76 +866,14 @@ body {
     object-position: center;
 }
 
-.project-modal__image-placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 140px;
-    padding: 10px;
-    border: 1px dashed #6f6f6f;
-    background: repeating-linear-gradient(
-        -45deg,
-        #ececec,
-        #ececec 8px,
-        #e4e4e4 8px,
-        #e4e4e4 16px
-    );
-    color: #3d3d3d;
-    text-align: center;
-}
-
-.project-modal__image-placeholder-icon {
-    font-size: 28px;
-    line-height: 1;
-    opacity: 0.45;
-}
-
-.project-modal__image-placeholder-text {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-}
-
-.project-modal__image-placeholder-hint {
-    font-size: 10px;
-    line-height: 1.5;
-    max-width: 28em;
-    opacity: 0.85;
-}
-
-.project-modal__image-placeholder-hint code {
-    font-size: inherit;
-    background: rgba(255, 255, 255, 0.6);
-    padding: 0 3px;
-    border: 1px solid #b0b0b0;
-}
-
-/* Allow anchor tags inside tree headings to inherit the heading style */
-.project-modal__tree-ht a {
-    font-weight: inherit;
-    text-transform: inherit;
-    letter-spacing: inherit;
-    line-height: inherit;
-    color: #1a1a1a;
-    text-decoration: underline;
-}
-
-.project-modal__tree-ht a:visited {
-    color: #1a1a1a;
-}
-
-.project-modal__tree-ht a:hover {
-    color: #6f6f6f;
-}
-
-/* Notepad Window — default stack above other chrome windows; JS bringToFront on load reinforces */
+/* Notepad Window — scattered to the right, same margin from the edge as the File Explorer */
 .notepad-window {
-    top: 360px;
-    left: 170px;
+    /* Sits low on the desktop: about 125px above the taskbar (60px) for a ~455px-tall window,
+       but never higher than 90px from the top on short screens. */
+    top: max(90px, calc(100% - 640px));
+    right: var(--side);
     width: 600px;
-    height: 440px !important;
+    height: 440px;
     z-index: 50;
 }
 
@@ -1268,16 +957,6 @@ body {
     margin: 24px 0;
 }
 
-.section-title {
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 13px;
-    margin-bottom: 12px;
-    font-family: "IBM Plex Mono", monospace;
-    color: #1a1a1a;
-    letter-spacing: 0.5px;
-}
-
 .section-content {
     font-size: 12px;
     line-height: 1.8;
@@ -1309,12 +988,6 @@ body {
 
 .about-intro {
     line-height: 1.6;
-}
-
-.about-subtitle {
-    font-size: 12px;
-    letter-spacing: 0.3px;
-    margin-bottom: 8px;
 }
 
 .about-list {
@@ -1364,21 +1037,12 @@ body {
     text-decoration: underline;
 }
 
-.work-entry__title {
-    font-family: "IBM Plex Mono", monospace;
-    font-weight: 600;
-    margin-bottom: 4px;
-    font-size: 12px;
-    line-height: 1.8;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
 /* Contact Window */
 .contact-window {
-    top: 60px;
-    right: 130px;
-    left: auto;
+    /* Bottom-left: 40px above the taskbar (60px) for this 204px-tall window,
+       but never up into the File Explorer (which ends at 310px). */
+    top: max(335px, calc(100% - 304px));
+    left: var(--side);
     width: 350px;
     height: 204px !important;
     z-index: 30;
@@ -1659,7 +1323,6 @@ button:focus-visible,
     margin-top: 0;
 }
 
-
 /* Tighter About spacing so the notepad window can be shorter */
 .notepad-content .profile-section {
     margin-top: 4px;
@@ -1689,12 +1352,6 @@ button:focus-visible,
 .about-welcome--section {
     margin-top: 19px;
     margin-bottom: 4px;
-}
-
-.about-num {
-    font-weight: 400;
-    color: #6f6f6f;
-    font-variant-numeric: tabular-nums;
 }
 
 /* Favorites link with star icon (masonjwang.com inspo) */
@@ -1785,46 +1442,6 @@ button:focus-visible,
     background: none;
 }
 
-/* Row list for Awards / Scholarships (masonjwang.com "some things i've built") */
-.project-modal__rows {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.project-modal__row {
-    padding: 10px 0;
-}
-
-.project-modal__row + .project-modal__row {
-    border-top: 1px dashed #b0b0b0;
-}
-
-.project-modal__row:first-child {
-    padding-top: 2px;
-}
-
-.project-modal__row:last-child {
-    padding-bottom: 2px;
-}
-
-.project-modal__row-title {
-    display: block;
-    font-weight: 600;
-    color: #1a1a1a;
-    line-height: 1.6;
-}
-
-.project-modal__row-desc {
-    margin: 2px 0 0;
-    color: #6f6f6f;
-    line-height: 1.6;
-}
-
-.project-modal__experience-panel-body--rows .project-modal__row-desc {
-    line-height: 1.6;
-}
-
 /* Awards / Scholarships: band heading toggles its entries (link styled like "favorites") */
 .project-modal__panel-toggle {
     cursor: pointer;
@@ -1911,13 +1528,8 @@ button:focus-visible,
     color: #c2c2c2;
 }
 
-.project-modal__body--more-work .project-modal__tree-gutter--bar::before,
 .project-modal__body--more-work .project-modal__tree-branch:not(.project-modal__tree-branch--end)::before {
     background-color: #c2c2c2;
-}
-
-.project-modal__body--more-work .project-modal__row + .project-modal__row {
-    border-top-color: #d2d2d2;
 }
 
 /* Star icon used for the favorites link and et cetera toggles */
@@ -1925,39 +1537,6 @@ button:focus-visible,
     display: inline-block;
     margin-left: 6px;
     vertical-align: -1px;
-}
-
-/* ── Et cetera: one consistent look for every section ── */
-.project-modal__body--more-work .project-modal__experience-panel-body--rows {
-    gap: 0;
-}
-
-.project-modal__body--more-work .project-modal__row-title {
-    font-size: 12px;
-    text-transform: none;
-    letter-spacing: 0;
-}
-
-.project-modal__body--more-work .project-modal__row-desc,
-.project-modal__body--more-work .project-modal__row-list {
-    font-size: 12px;
-    color: #6f6f6f;
-    line-height: 1.6;
-}
-
-.project-modal__body--more-work .project-modal__row-list {
-    margin: 2px 0 0;
-    padding-left: 16px;
-    list-style: disc;
-}
-
-.project-modal__body--more-work .project-modal__row-list li {
-    margin: 0 0 3px;
-    line-height: 1.6;
-}
-
-.project-modal__body--more-work .project-modal__row-list li:last-child {
-    margin-bottom: 0;
 }
 
 /* Sub-labels inside a group (globalfoundries / amazon, technical / venture) */
@@ -2009,11 +1588,6 @@ button:focus-visible,
     border-top: 1px dashed #d2d2d2;
 }
 
-/* Equal space under every et cetera heading */
-.project-modal__body--more-work .project-modal__panel-details[open] > .project-modal__panel-content > .project-modal__experience-panel-body--rows {
-    margin-top: calc(var(--mw-gap) - 3px);
-}
-
 .project-modal__group-body > .project-modal__section-split:first-child {
     margin-top: -1px;
 }
@@ -2061,110 +1635,19 @@ button:focus-visible,
 }
 
 /* Dark body text and no dashed rules, like other folders */
-.project-modal__body--more-work .project-modal__row-desc,
-.project-modal__body--more-work .project-modal__row-list,
+
 .project-modal__body--more-work .project-modal__section-split-copy p {
     color: #1a1a1a;
     line-height: 1.75;
 }
 
-.project-modal__body--more-work .project-modal__row-list li {
-    line-height: 1.75;
-}
-
-.project-modal__body--more-work .project-modal__row + .project-modal__row,
 .project-modal__group-body > .project-modal__section-split + .project-modal__section-split {
     border-top: 0;
-}
-
-.project-modal__body--more-work .project-modal__row {
-    padding: 0;
-}
-
-.project-modal__body--more-work .project-modal__row + .project-modal__row {
-    margin-top: 12px;
 }
 
 .project-modal__group-body > .project-modal__section-split + .project-modal__section-split {
     padding-top: 0;
     margin-top: 14px;
-}
-
-/* ── Et cetera: cards (work exp, programs) ── */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    border: 1px solid #d0d0d0;
-    background: #fafafa;
-    padding: 10px 12px;
-}
-
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row + .project-modal__row {
-    margin-top: 8px;
-}
-
-.project-modal__row-tag {
-    text-transform: uppercase;
-    margin-top: 8px;
-    padding: 0 6px;
-    border: 1px solid #d0d0d0;
-    background: #fff;
-    color: #6f6f6f;
-    font-size: 10px;
-    line-height: 1.6;
-    letter-spacing: 0.04em;
-}
-
-/* ── Et cetera: file listing (awards) ── */
-.project-modal__files-prompt,
-.project-modal__files-count {
-    color: #6f6f6f;
-    font-size: 11px;
-}
-
-.project-modal__files-prompt {
-    margin-bottom: 6px;
-}
-
-.project-modal__files-count {
-    margin-top: 8px;
-    color: #9a9a9a;
-}
-
-.project-modal__body--more-work .project-modal__rows--files .project-modal__row {
-    position: relative;
-    padding-left: 22px;
-}
-
-.project-modal__body--more-work .project-modal__rows--files .project-modal__row + .project-modal__row {
-    margin-top: 6px;
-}
-
-.project-modal__rows--files .project-modal__row::before {
-    content: "├─";
-    position: absolute;
-    left: 0;
-    color: #9a9a9a;
-}
-
-.project-modal__rows--files .project-modal__row:last-child::before {
-    content: "└─";
-}
-
-.project-modal__rows--files .project-modal__row-title {
-    font-weight: 400;
-}
-
-.project-modal__rows--files .project-modal__row-title::after {
-    content: ".txt";
-    color: #9a9a9a;
-}
-
-.project-modal__body--more-work .project-modal__rows--files .project-modal__row-desc,
-.project-modal__body--more-work .project-modal__rows--files .project-modal__row-list {
-    color: #6f6f6f;
-    font-size: 11px;
 }
 
 /* ── Et cetera: miscellaneous images end exactly where their text ends ── */
@@ -2300,218 +1783,6 @@ button:focus-visible,
     color: #1a1a1a;
 }
 
-/* Programs: cards in two columns (one column on phones) */
-.project-modal__body--more-work .project-modal__rows--two-col {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row + .project-modal__row {
-    margin-top: 0;
-}
-
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row-tag {
-    margin-top: auto;
-}
-
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row-desc + .project-modal__row-tag,
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row-title + .project-modal__row-tag {
-    margin-top: auto;
-    padding-top: 0;
-}
-
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row-desc {
-    margin-bottom: 8px;
-}
-
-@media (max-width: 560px) {
-    .project-modal__body--more-work .project-modal__rows--two-col {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Program cards tint on hover by category; the tag picks up the color and lifts */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row {
-    transition: background-color 0.25s, border-color 0.25s;
-}
-
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row-tag {
-    transition: background-color 0.25s, border-color 0.25s, color 0.25s, transform 0.25s;
-}
-
-/* Program cards at rest: soft white-to-gray gradient instead of flat gray */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-tag] {
-    background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
-}
-
-/* Program hover colors sweep a sunset gradient across the cards in order:
-   lavender -> orchid -> pink -> rose -> coral -> apricot -> gold */
-.project-modal__body--more-work .project-modal__row[data-tag] { --h: 270; }
-.project-modal__body--more-work .project-modal__row[data-tag]:nth-child(2) { --h: 295; }
-.project-modal__body--more-work .project-modal__row[data-tag]:nth-child(3) { --h: 320; }
-.project-modal__body--more-work .project-modal__row[data-tag]:nth-child(4) { --h: 345; }
-.project-modal__body--more-work .project-modal__row[data-tag]:nth-child(5) { --h: 10; }
-.project-modal__body--more-work .project-modal__row[data-tag]:nth-child(6) { --h: 28; }
-.project-modal__body--more-work .project-modal__row[data-tag]:nth-child(n + 7) { --h: 45; }
-
-.project-modal__body--more-work .project-modal__row[data-tag]:hover {
-    background: linear-gradient(135deg, hsl(var(--h) 90% 96%) 0%, hsl(calc(var(--h) - 20) 90% 95%) 100%);
-    border-color: hsl(var(--h) 60% 80%);
-    box-shadow: 3px 3px 0 hsl(var(--h) 70% 90%);
-}
-
-.project-modal__body--more-work .project-modal__row[data-tag]:hover .project-modal__row-tag {
-    background: #fff;
-    border-color: hsl(var(--h) 55% 74%);
-    color: hsl(var(--h) 45% 38%);
-}
-
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-tag] {
-    transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.25s;
-}
-
-.project-modal__body--more-work .project-modal__row[data-tag]:hover {
-    transform: translate(-1px, -1px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .project-modal__body--more-work .project-modal__rows--cards .project-modal__row,
-    .project-modal__body--more-work .project-modal__rows--cards .project-modal__row-tag {
-        transition: none;
-    }
-
-    .project-modal__body--more-work .project-modal__row[data-tag]:hover {
-        transform: none;
-    }
-}
-
-/* Work exp cards: company name inside the box, light orange on hover (GlobalFoundries darker) */
-.project-modal__row-company {
-    margin-bottom: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #1a1a1a;
-    line-height: 1.6;
-}
-
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-company] {
-    transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.25s;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-company]:hover {
-        transform: translate(-1px, -1px);
-    }
-}
-
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-company="globalfoundries"]:hover {
-    background: #fbe6d0;
-    border-color: #e6bd92;
-    box-shadow: 3px 3px 0 #f3d2b0;
-}
-
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-company="amazon"]:hover {
-    background: #fdefe0;
-    border-color: #ecceab;
-    box-shadow: 3px 3px 0 #f7e0c6;
-}
-
-.project-modal__row[data-company]:hover .project-modal__row-tag {
-    background: #fffaf4;
-    border-color: #e6bd92;
-    color: #8a5a2b;
-}
-
-/* Program tags (technical / venture) stay hidden until the card is hovered */
-.project-modal__body--more-work .project-modal__row[data-tag] .project-modal__row-tag {
-    opacity: 0;
-    transition: opacity 0.25s, background-color 0.25s, border-color 0.25s, color 0.25s, transform 0.25s;
-}
-
-.project-modal__body--more-work .project-modal__row[data-tag]:hover .project-modal__row-tag,
-.project-modal__body--more-work .project-modal__row[data-tag]:focus-within .project-modal__row-tag {
-    opacity: 1;
-}
-
-/* Split row with its image on the left (Hackathon Organizing) */
-@media (min-width: 561px) {
-    .project-modal__section-split--image-left .project-modal__section-split-media {
-        order: -1;
-    }
-}
-
-/* Work exp date tag: top-right corner of the card, shown only on hover */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-company] {
-    position: relative;
-}
-
-.project-modal__body--more-work .project-modal__row[data-company] .project-modal__row-tag {
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    margin: 0;
-    opacity: 0;
-    transition: opacity 0.25s, background-color 0.25s, border-color 0.25s, color 0.25s;
-}
-
-.project-modal__body--more-work .project-modal__row[data-company]:hover .project-modal__row-tag,
-.project-modal__body--more-work .project-modal__row[data-company]:focus-within .project-modal__row-tag {
-    opacity: 1;
-}
-
-/* Program tags (technical / venture): top-right corner, like the work exp dates */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-tag] {
-    position: relative;
-}
-
-.project-modal__body--more-work .project-modal__row[data-tag] .project-modal__row-tag,
-.project-modal__body--more-work .project-modal__row[data-tag]:hover .project-modal__row-tag {
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    margin: 0;
-    transform: none;
-}
-
-/* Keep titles clear of the corner tag so nothing overlaps when it appears */
-.project-modal__body--more-work .project-modal__row[data-tag] .project-modal__row-title {
-    padding-right: 84px;
-}
-
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row[data-tag] .project-modal__row-desc {
-    margin-bottom: 0;
-}
-
-/* More projects: a bit wider than the default folder window */
-.project-modal__panel--wide {
-    width: min(600px, 100%);
-}
-
-/* Photo filling the cell beside the last program card */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row--image {
-    position: relative;
-    padding: 0;
-    overflow: hidden;
-    background: #e6e6e6;
-}
-
-.project-modal__row--image img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/* Same 1px dark border as the other modal images */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row--image {
-    border: 1px solid #6f6f6f;
-}
-
 /* Star turns back as soon as a Links list starts closing */
 .project-modal__panel-details.is-closing .project-modal__panel-toggle-icon {
     transform: none;
@@ -2532,330 +1803,9 @@ button:focus-visible,
     display: flow-root;
 }
 
-/* Phones: programs stack in one column and the photo cell collapses to a gray strip, so hide it */
-@media (max-width: 560px) {
-    .project-modal__body--more-work .project-modal__rows--cards .project-modal__row--image {
-        display: none;
-    }
-}
-
-/* More projects: a card marked wide spans both columns */
-.project-modal__body--more-work .project-modal__rows--two-col .project-modal__row[data-wide] {
-    grid-column: 1 / -1;
-}
-
-/* Gap between a card's description and its links */
-.project-modal__body--more-work .project-modal__row-desc + .project-modal__row-desc,
-.project-modal__body--more-work .project-modal__row-desc + .project-modal__row-list {
-    margin-top: 10px;
-}
-
-/* Cards tinted by tag but with no corner label: title can use the full width */
-.project-modal__body--more-work .project-modal__row[data-tag][data-no-tag] .project-modal__row-title {
-    padding-right: 0;
-}
-
-/* Work experience: each job is a file tab in the title bar, Notepad-style */
-.project-modal__header--tabs {
-    align-items: flex-end;
-    padding: 6px 8px 0;
-}
-
-.project-modal__header--tabs .project-modal__close {
-    align-self: center;
-    margin-bottom: 0;
-}
-
-.project-modal__header--tabs .exp-tabs__bar {
-    display: flex;
-    margin-bottom: -1px;
-}
-
-.project-modal__app-name {
-    flex: 1;
-    align-self: center;
-    padding-left: 10px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    color: #6f6f6f;
-    white-space: nowrap;
-}
-
-.exp-tabs__tab {
-    margin: 0 -1px 0 0;
-    padding: 4px 12px 5px;
-    border: 1px solid #6f6f6f;
-    border-bottom: 0;
-    border-radius: 0;
-    background: #dcdcdc;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: #6f6f6f;
-    cursor: pointer;
-}
-
-.exp-tabs__tab:hover {
-    background: #e8e8e8;
-    color: #1a1a1a;
-}
-
-/* Selected tab takes the body color and covers the bar's bottom border */
-.exp-tabs__tab[aria-selected="true"] {
-    position: relative;
-    z-index: 1;
-    background: #f3f3f3;
-    color: #1a1a1a;
-    padding-bottom: 6px;
-    cursor: default;
-}
-
-.exp-tabs__tab:focus-visible {
-    outline: 1px dotted #1a1a1a;
-    outline-offset: -4px;
-}
-
-/* The window title bar now names the section, so drop the in-body heading */
-.project-modal__experience-panel:has(.exp-tabs) > .project-modal__panel-heading,
-.project-modal__experience-panel:has(.exp-tabs) > :first-child:not(.project-modal__experience-panel-body) {
-    display: none;
-}
-
-.exp-tabs__head {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 6px;
-}
-
-.exp-tabs__role {
-    font-weight: 600;
-    color: #1a1a1a;
-}
-
-.exp-tabs__date {
-    color: #6f6f6f;
-    white-space: nowrap;
-}
-
-.exp-tabs__list {
-    margin: 0;
-    padding-left: 16px;
-}
-
-.exp-tabs__list li {
-    line-height: 1.75;
-}
-
-/* Title-bar tabs, lighter pass: same height as other title bars,
-   only the selected tab is outlined, app name sits quietly by the close button */
-.project-modal__header--tabs {
-    padding: 4px 8px 0;
-}
-
-.project-modal__header--tabs .exp-tabs__bar {
-    flex: 1;
-    gap: 2px;
-}
-
-.project-modal__header--tabs .exp-tabs__tab {
-    margin: 0;
-    padding: 3px 10px 4px;
-    border: 1px solid transparent;
-    border-bottom: 0;
-    background: none;
-    color: #8a8a8a;
-}
-
-.project-modal__header--tabs .exp-tabs__tab:hover {
-    background: none;
-    color: #1a1a1a;
-}
-
-.project-modal__header--tabs .exp-tabs__tab[aria-selected="true"] {
-    border-color: #6f6f6f;
-    background: #f3f3f3;
-    color: #1a1a1a;
-    padding-bottom: 5px;
-}
-
-.project-modal__header--tabs .project-modal__app-name {
-    flex: 0 0 auto;
-    align-self: center;
-    padding: 0 6px 0 0;
-    font-size: 11px;
-    font-weight: 500;
-    color: #9a9a9a;
-}
-
-/* Tabs fill the bar top to bottom (no gap above) */
-.project-modal__header--tabs {
-    padding: 0 8px 0 0;
-    align-items: stretch;
-}
-
-.project-modal__header--tabs .exp-tabs__bar {
-    gap: 0;
-}
-
-.project-modal__header--tabs .exp-tabs__tab {
-    display: flex;
-    align-items: center;
-    padding: 6px 10px 7px;
-    border-top: 0;
-}
-
-/* First tab sits against the window's left edge; the window border stands in for its own */
-.project-modal__header--tabs .exp-tabs__tab:first-child {
-    border-left-color: transparent;
-}
-
-.project-modal__header--tabs .exp-tabs__tab[aria-selected="true"] {
-    border-top: 0;
-    padding-bottom: 8px;
-}
-
-.project-modal__header--tabs .project-modal__close,
-.project-modal__header--tabs .project-modal__app-name {
-    align-self: center;
-}
-
-/* Experience window is narrower than the other "more" style windows */
-.project-modal__panel.project-modal__panel--tabs {
-    width: min(560px, 100%);
-}
-
-/* Programs: inline "show: all / technical / venture / community" filter */
-.filter-list__chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 8px;
-    margin: 2px 0 12px;
-    font-size: 12px;
-}
-
-.filter-list__label {
-    color: #8a8a8a;
-}
-
-.filter-list__sep {
-    color: #1a1a1a;
-}
-
-.filter-list__chip {
-    margin: 0;
-    padding: 0 4px;
-    text-transform: capitalize;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    font: inherit;
-    color: #1a1a1a;
-    cursor: pointer;
-}
-
-.filter-list__chip:hover {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-.filter-list__chip[aria-pressed="true"] {
-    background: #1a1a1a;
-    color: #fff;
-    text-decoration: none;
-    cursor: default;
-}
-
-.filter-list__chip:focus-visible {
-    outline: 1px dotted #1a1a1a;
-    outline-offset: 2px;
-}
-
-.filter-list__rows {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.filter-list__row {
-    padding: 7px 0;
-    border-bottom: 1px dashed #cfcfcf;
-}
-
-.filter-list__row:first-child {
-    padding-top: 0;
-}
-
-.filter-list__row:last-of-type {
-    border-bottom: 0;
-}
-
-.filter-list__row[hidden] {
-    display: none;
-}
-
-.filter-list__name {
-    display: block;
-    font-weight: 600;
-    color: #1a1a1a;
-    line-height: 1.6;
-}
-
-.project-modal__body .filter-list__desc {
-    margin: 0;
-    color: #6f6f6f;
-    line-height: 1.6;
-}
-
-/* Dividers only between visible rows, so filtered lists have no stray lines or gaps */
-.filter-list__row,
-.filter-list__row:first-child,
-.filter-list__row:last-of-type {
-    padding: 0;
-    border: 0;
-}
-
-.filter-list__row:not([hidden]) ~ .filter-list__row:not([hidden]) {
-    margin-top: 7px;
-    padding-top: 7px;
-    border-top: 1px solid #d6d6d6;
-}
-
-/* Digital design card stays still on hover */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-tag="digital"]:hover {
-    background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
-    border-color: #d0d0d0;
-    box-shadow: none;
-    transform: none;
-}
-
-/* Programs spacing: room around the filter and between rows */
-.filter-list__chips {
-    margin: 8px 0 16px;
-    gap: 0 6px;
-}
-
-.filter-list__row:not([hidden]) ~ .filter-list__row:not([hidden]) {
-    margin-top: 12px;
-    padding-top: 12px;
-}
-
-.project-modal__body .filter-list__desc {
-    margin-top: 2px;
-}
-
 /* Experience: the company band leads, written in normal case ("GlobalFoundries"). */
 .project-modal__body[data-project="experience"] .project-modal__panel-heading--band {
     font-size: 12px;
-    text-transform: none;
-    letter-spacing: 0;
-}
-
-.project-modal__body[data-project="experience"] .project-modal__tree-ht {
     text-transform: none;
     letter-spacing: 0;
 }
@@ -2869,8 +1819,7 @@ button:focus-visible,
 
 /* Breathing room after each description. Padding (not margin) keeps the row
    tall, so the │ lines stretch through it instead of breaking. */
-.project-modal__tree-row p,
-.project-modal__tree-row--solo .project-modal__tree-ht {
+.project-modal__tree-row p {
     padding-bottom: 10px;
 }
 
@@ -2892,36 +1841,6 @@ button:focus-visible,
     bottom: 0;
 }
 
-/* Programs as two columns: name | description rows. */
-.text-cols__list {
-    display: grid;
-    grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
-    column-gap: 20px;
-    row-gap: 10px;
-    margin: 0;
-}
-
-.text-cols__list dt {
-    font-weight: 600;
-}
-
-.text-cols__list dd {
-    margin: 0;
-    color: #5a5a5a;
-}
-
-/* Phone: description drops under its name. */
-@media (max-width: 600px) {
-    .text-cols__list {
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: 2px;
-    }
-
-    .text-cols__list dd {
-        margin-bottom: 10px;
-    }
-}
-
 /* Role on the same line as the company band, in normal case. */
 .project-modal__band-sub {
     text-transform: none;
@@ -2931,15 +1850,6 @@ button:focus-visible,
 
 .project-modal__body--more-work .project-modal__panel-heading--band:has(.project-modal__band-sub) {
     display: block;
-}
-
-/* Digital design: the TinyRV1 text sits plain beside its diagram, no card box. */
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-tag="digital"],
-.project-modal__body--more-work .project-modal__rows--cards .project-modal__row[data-tag="digital"]:hover {
-    border: 0;
-    background: none;
-    box-shadow: none;
-    padding: 0;
 }
 
 /* ── MORE.TXT ─────────────────────────────────────────────────────────────

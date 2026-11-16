@@ -6,7 +6,7 @@ const MIN_W = 220;
 const MIN_H = 160;
 
 /**
- * @typedef {{ src: string; alt?: string; fit?: 'contain' | 'cover' | 'wide'; position?: string; zoom?: number }} ProjectImage
+ * @typedef {{ src: string; alt?: string; fit?: 'contain' | 'cover' | 'wide' }} ProjectImage
  * @typedef {{ heading?: string; body?: string; bullets?: string[] }} ProjectPanelBlock
  * @typedef {{
  *   heading: string;
@@ -21,12 +21,11 @@ const MIN_H = 160;
  *   panelHeadingStyle?: 'band';
  *   treeBlocks?: boolean;
  * }} ProjectSection
- * @typedef {{ type: 'image' | 'video' | 'embed'; src: string; alt?: string; caption?: string; youtubeShowControls?: boolean; youtubeAutoplay?: boolean; youtubeLoop?: boolean }} ProjectGalleryItem
- * @typedef {{ title: string; sections: ProjectSection[]; imageSrc?: string; imageAlt?: string; images?: ProjectImage[]; gallery?: ProjectGalleryItem[]; noMedia?: boolean }} ProjectDetail
+ * @typedef {{ title: string; sections: ProjectSection[]; images?: ProjectImage[]; noMedia?: boolean }} ProjectDetail
  */
 
 /** Projects rendered with the terminal layout (wide panel, ls bands, tree rows). */
-const TERMINAL_PROJECTS = new Set(["experience", "more-work"]);
+const TERMINAL_PROJECTS = new Set(["more-work"]);
 
 /** @type {Record<string, ProjectDetail>} */
 const PROJECTS = {
@@ -734,69 +733,42 @@ function applyDefaultDimensions(win) {
   if (!win.style.height && dh) win.style.height = `${dh}px`;
 }
 
+/** Grow a window so its content shows without scrolling (clamping still caps it to the viewport). */
+function fitWindowToContent(win) {
+  const content = win?.querySelector(".window-content");
+  if (!content || useCssFluidWidth()) return;
+  const overflow = content.scrollHeight - content.clientHeight;
+  if (overflow > 0) {
+    win.style.height = `${win.offsetHeight + overflow}px`;
+    clampWindowToViewport(win);
+  }
+}
+
 function openProjectModal(projectId) {
   const data = PROJECTS[projectId];
   const modal = document.getElementById("projectModal");
   const titleEl = document.getElementById("projectModalTitle");
   const bodyEl = document.getElementById("projectModalBody");
-  const panel = modal?.querySelector(".project-modal__panel");
   if (!data || !modal || !titleEl || !bodyEl) return;
 
-  // Clean up any previous gallery state before replacing content.
-  destroyGalleryYtPlayer(modal);
-  if (modal._galleryKeydown) {
-    document.removeEventListener("keydown", modal._galleryKeydown);
-    delete modal._galleryKeydown;
-  }
-
-  if (panel) {
-    if (data.gallery && data.gallery.length > 0)
-      panel.classList.add("project-modal__panel--gallery");
-    else panel.classList.remove("project-modal__panel--gallery");
-    panel.classList.toggle(
-      "project-modal__panel--more-work",
-      TERMINAL_PROJECTS.has(projectId),
-    );
-    panel.classList.toggle("project-modal__panel--wide", data.wide === true);
-  }
+  const terminal = TERMINAL_PROJECTS.has(projectId);
+  modal
+    .querySelector(".project-modal__panel")
+    ?.classList.toggle("project-modal__panel--more-work", terminal);
 
   titleEl.textContent = data.title;
 
-  const useSectionImages =
-    data.noMedia !== true &&
-    !(data.gallery && data.gallery.length > 0) &&
-    data.sections.some((s) => s.image);
+  const sectionsHtml = data.sections
+    .map((s) => renderBodySection(s, terminal))
+    .join("");
+  // Projects with per-section images show them inline; the rest get a media block at the end.
+  const hasSectionImages = data.sections.some((s) => s.image);
+  const mediaHtml =
+    data.noMedia === true || hasSectionImages ? "" : renderProjectImageBlock(data);
+  bodyEl.innerHTML = sectionsHtml + mediaHtml;
 
-  if (useSectionImages) {
-    const splitSideImages = TERMINAL_PROJECTS.has(projectId);
-    bodyEl.innerHTML = data.sections
-      .map((s) => renderBodySection(s, splitSideImages))
-      .join("");
-  } else {
-    const sectionsHtml = data.sections
-      .map((s) => renderBodySection(s, TERMINAL_PROJECTS.has(projectId)))
-      .join("");
-    const mediaHtml =
-      data.noMedia === true
-        ? ""
-        : data.gallery && data.gallery.length > 0
-          ? renderProjectGalleryBlock()
-          : renderProjectImageBlock(data);
-    const afterMediaHtml = data.afterMedia ? data.afterMedia : "";
-    bodyEl.innerHTML = sectionsHtml + mediaHtml + afterMediaHtml;
-  }
-
-  bodyEl.classList.toggle(
-    "project-modal__body--more-work",
-    TERMINAL_PROJECTS.has(projectId),
-  );
+  bodyEl.classList.toggle("project-modal__body--more-work", terminal);
   bodyEl.dataset.project = projectId;
-  mountTitleBarTabs(modal, titleEl, bodyEl);
-
-  if (data.gallery && data.gallery.length > 0) {
-    const galleryRoot = bodyEl.querySelector(".project-modal__gallery");
-    if (galleryRoot) wireProjectGallery(modal, galleryRoot, data.gallery);
-  }
 
   bodyEl.scrollTop = 0;
   // Return focus to whatever opened the modal once it closes.
@@ -822,28 +794,6 @@ function setBackgroundInert(inert) {
   });
 }
 
-function renderProjectPanelBlock(b) {
-  let html = "";
-  if (b.heading && String(b.heading).trim()) {
-    html += `<h3>${escapeHtml(b.heading)}</h3>`;
-  }
-  if (b.body && String(b.body).trim()) {
-    html += b.body
-      .split(/\n+/)
-      .filter((p) => p.trim())
-      .map((p) => `<p>${linkifyText(p)}</p>`)
-      .join("");
-  }
-  if (b.bullets && b.bullets.length > 0) {
-    html +=
-      '<ul class="project-modal__bullet-list">' +
-      b.bullets.map((item) => `<li>${linkifyText(item)}</li>`).join("") +
-      "</ul>";
-  }
-  if (!html.trim()) return "";
-  return `<div class="project-modal__experience-block">${html}</div>`;
-}
-
 const TREE_TEE = "\u251c\u2500\u2500 "; // "\u251c\u2500\u2500 ", an entry with siblings after it
 const TREE_ELBOW = "\u2514\u2500\u2500 "; // "\u2514\u2500\u2500 ", the last entry at its level
 
@@ -858,324 +808,14 @@ function renderTreeBranch(isLast) {
   return `<span class="${cls}">${isLast ? TREE_ELBOW : TREE_TEE}</span>`;
 }
 
-/** Blocks as `tree` output: heading is a directory, its lines are children. */
-function renderProjectPanelTreeBlocks(blocks) {
-  const filtered = blocks.filter((b) => b.heading && String(b.heading).trim());
-  if (filtered.length === 0) return "";
-  return filtered
-    .map((b, i) => {
-      const blockIsLast = i === filtered.length - 1;
-      const lines = [];
-      if (b.body && String(b.body).trim()) lines.push(String(b.body).trim());
-      if (b.bullets && b.bullets.length > 0) {
-        b.bullets.forEach((item) => {
-          if (item && String(item).trim()) lines.push(String(item).trim());
-        });
-      }
-      // An entry with no description still needs the space other entries get after their text.
-      let html =
-        `<div class="project-modal__tree-row${lines.length ? "" : " project-modal__tree-row--solo"}">` +
-        renderTreeBranch(blockIsLast) +
-        `<span class="project-modal__tree-ht">${escapeHtml(b.heading)}</span>` +
-        `</div>`;
-      // Children indent one level: the parent's column keeps its bar only
-      // while more entries follow it, exactly like real `tree` output.
-      const gutterClass = blockIsLast
-        ? "project-modal__tree-gutter"
-        : "project-modal__tree-gutter project-modal__tree-gutter--bar";
-      lines.forEach((line, lineIndex) => {
-        html +=
-          `<div class="project-modal__tree-row">` +
-          `<span class="${gutterClass}"></span>` +
-          renderTreeBranch(lineIndex === lines.length - 1) +
-          `<p>${linkifyText(line)}</p>` +
-          `</div>`;
-      });
-      return html;
-    })
-    .join("");
-}
-
-/**
- * Nested `tree` output. Each node is { kind: "dir" | "name" | "text", ... }.
- * `trail` holds, per ancestor level, whether that ancestor still has siblings below it
- * (so its column keeps a │ bar).
- */
-function renderTreeNodes(nodes, trail = []) {
-  return nodes
-    .map((n, i) => {
-      const isLast = i === nodes.length - 1;
-      const gutters = trail
-        .map((bar) =>
-          `<span class="project-modal__tree-gutter${bar ? " project-modal__tree-gutter--bar" : ""}"></span>`,
-        )
-        .join("");
-      let content;
-      if (n.kind === "dir") {
-        content = `<span class="project-modal__tree-ht">${escapeHtml(n.label)}/</span>`;
-      } else if (n.kind === "name") {
-        content = `<span class="project-modal__tree-name">${escapeHtml(n.label)}</span>`;
-      } else {
-        content = `<p>${linkifyText(n.label)}</p>`;
-      }
-      const row =
-        `<div class="project-modal__tree-row">${gutters}${renderTreeBranch(isLast)}${content}</div>`;
-      return row + (n.children?.length ? renderTreeNodes(n.children, [...trail, !isLast]) : "");
-    })
-    .join("");
-}
-
-/** Programs as two columns: name on the left, description on the right. */
-function renderProjectPanelTextColumns(blocks) {
-  const items = blocks.filter((b) => b.heading && String(b.heading).trim());
-  const images = blocks.filter((b) => !b.heading && b.image).map((b) => b.image);
-  const list =
-    `<dl class="text-cols__list">` +
-    items
-      .map(
-        (b) =>
-          `<dt>${escapeHtml(String(b.heading).trim())}</dt>` +
-          `<dd>${b.body && String(b.body).trim() ? linkifyText(String(b.body).trim()) : ""}</dd>`,
-      )
-      .join("") +
-    `</dl>`;
-  // Picture-only blocks show full width under the list.
-  return list + images.map((img) => renderSectionImageBlock(img)).join("");
-}
-
-/** Blocks as a list of rows (masonjwang.com "some things i've built"): bold title, muted description, dashed separators. */
-/**
- * Rows of title + description. style "cards" boxes each row with a small tag
- * (b.tag, or a trailing "(summer 2026)" in the heading); style "files" shows
- * the rows as a terminal directory listing under `path`.
- */
-/** Move a work-experience tab strip into the modal title bar, Notepad-style. */
-function unmountTitleBarTabs(modal) {
-  const header = modal.querySelector(".project-modal__header");
-  if (!header) return;
-  header.classList.remove("project-modal__header--tabs");
-  modal.querySelector(".project-modal__panel")?.classList.remove("project-modal__panel--tabs");
-  header.querySelectorAll(".exp-tabs__bar, .project-modal__app-name").forEach((el) => el.remove());
-  modal.querySelector(".project-modal__title")?.classList.remove("visually-hidden");
-}
-
-function mountTitleBarTabs(modal, titleEl, bodyEl) {
-  unmountTitleBarTabs(modal);
-  const bar = bodyEl.querySelector(".exp-tabs__bar");
-  const header = modal.querySelector(".project-modal__header");
-  if (!bar || !header) return;
-  header.classList.add("project-modal__header--tabs");
-  modal.querySelector(".project-modal__panel")?.classList.add("project-modal__panel--tabs");
-  titleEl.classList.add("visually-hidden");
-  titleEl.after(bar);
-  const app = document.createElement("span");
-  app.className = "project-modal__app-name";
-  app.setAttribute("aria-hidden", "true");
-  app.textContent = "NOTEPAD.EXE";
-  bar.after(app);
-}
-
-/** Programs: an inline "show: all / technical / ..." filter above a single list. */
-function renderFilterList(blocks) {
-  const items = blocks.filter((b) => b.heading && String(b.heading).trim());
-  const tags = [...new Set(items.map((b) => b.tag).filter(Boolean))];
-  const chip = (value, label, on) =>
-    `<button type="button" class="filter-list__chip" data-filter="${escapeAttr(value)}" aria-pressed="${on}">` +
-    `${escapeHtml(label)}</button>`;
-  // Reads as a sentence: "Show: All / Technical / Venture / Community"
-  const chips =
-    `<span class="filter-list__label" aria-hidden="true">Show:</span>` +
-    [chip("all", "all", true), ...tags.map((t) => chip(t, t, false))].join(
-      `<span class="filter-list__sep" aria-hidden="true">/</span>`,
-    );
-  const rows = items
+/** Lines as one level of `tree` output, each with its ├── / └── branch. */
+function renderTreeNodes(lines) {
+  return lines
     .map(
-      (b) =>
-        `<li class="filter-list__row" data-tag="${escapeAttr(String(b.tag || "").toLowerCase())}">` +
-        `<span class="filter-list__name">${escapeHtml(String(b.heading).trim())}</span>` +
-        (b.body ? `<p class="filter-list__desc">${linkifyText(String(b.body).trim())}</p>` : "") +
-        `</li>`,
+      (line, i) =>
+        `<div class="project-modal__tree-row">${renderTreeBranch(i === lines.length - 1)}<p>${linkifyText(line)}</p></div>`,
     )
     .join("");
-  return (
-    `<div class="filter-list">` +
-    `<div class="filter-list__chips" role="group" aria-label="Filter by category">${chips}</div>` +
-    `<ul class="filter-list__rows">${rows}</ul>` +
-    `</div>`
-  );
-}
-
-function wireFilterLists() {
-  document.addEventListener("click", (e) => {
-    const chip = e.target.closest?.(".filter-list__chip");
-    if (!chip) return;
-    const root = chip.closest(".filter-list");
-    const value = chip.dataset.filter;
-    root.querySelectorAll(".filter-list__chip").forEach((c) =>
-      c.setAttribute("aria-pressed", String(c === chip)),
-    );
-    root.querySelectorAll(".filter-list__row").forEach((row) => {
-      row.hidden = value !== "all" && row.dataset.tag !== value;
-    });
-  });
-}
-
-/** Work experience as old-Windows tabs: one company shown at a time. */
-let experienceTabsCount = 0;
-function renderExperienceTabs(blocks) {
-  const jobs = blocks.filter((b) => b.company && b.heading);
-  const uid = `exp-tabs-${++experienceTabsCount}`;
-  const tabs = jobs
-    .map((b, i) => {
-      const on = i === 0;
-      return (
-        `<button type="button" role="tab" class="exp-tabs__tab" id="${uid}-tab-${i}"` +
-        ` aria-controls="${uid}-panel-${i}" aria-selected="${on}" tabindex="${on ? 0 : -1}">` +
-        `${escapeHtml(b.company)}.txt</button>`
-      );
-    })
-    .join("");
-  const panels = jobs
-    .map((b, i) => {
-      let role = String(b.heading).trim();
-      let date = "";
-      const dated = role.match(/\s*\(([^)]*\d{4}[^)]*)\)$/);
-      if (dated) {
-        date = dated[1];
-        role = role.slice(0, dated.index);
-      }
-      const bullets = (b.bullets || []).filter((x) => x && String(x).trim());
-      return (
-        `<div role="tabpanel" class="exp-tabs__panel" id="${uid}-panel-${i}" aria-labelledby="${uid}-tab-${i}"` +
-        (i === 0 ? "" : " hidden") +
-        `>` +
-        `<div class="exp-tabs__head"><span class="exp-tabs__role">${escapeHtml(role)}</span>` +
-        (date ? `<span class="exp-tabs__date">${escapeHtml(date)}</span>` : "") +
-        `</div>` +
-        (bullets.length
-          ? `<ul class="exp-tabs__list">` +
-            bullets.map((x) => `<li>${linkifyText(String(x).trim())}</li>`).join("") +
-            `</ul>`
-          : "") +
-        `</div>`
-      );
-    })
-    .join("");
-  return (
-    `<div class="exp-tabs">` +
-    `<div class="exp-tabs__bar" role="tablist" aria-label="Work experience">${tabs}</div>` +
-    `<div class="exp-tabs__sheet">${panels}</div>` +
-    `</div>`
-  );
-}
-
-function selectExperienceTab(tab) {
-  const root = tab.closest('[role="tablist"]');
-  if (!root) return;
-  root.querySelectorAll(".exp-tabs__tab").forEach((t) => {
-    const on = t === tab;
-    t.setAttribute("aria-selected", String(on));
-    t.tabIndex = on ? 0 : -1;
-    const panel = document.getElementById(t.getAttribute("aria-controls"));
-    if (panel) panel.hidden = !on;
-  });
-}
-
-function wireExperienceTabs() {
-  document.addEventListener("click", (e) => {
-    const tab = e.target.closest?.(".exp-tabs__tab");
-    if (tab) selectExperienceTab(tab);
-  });
-  // Arrow keys move between tabs, like a real tab strip.
-  document.addEventListener("keydown", (e) => {
-    const tab = e.target.closest?.(".exp-tabs__tab");
-    if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    const all = [...tab.parentElement.querySelectorAll(".exp-tabs__tab")];
-    let i = all.indexOf(tab);
-    if (e.key === "ArrowLeft") i = (i - 1 + all.length) % all.length;
-    else if (e.key === "ArrowRight") i = (i + 1) % all.length;
-    else if (e.key === "Home") i = 0;
-    else i = all.length - 1;
-    e.preventDefault();
-    all[i].focus();
-    selectExperienceTab(all[i]);
-  });
-}
-
-function renderProjectPanelRowBlocks(blocks, style, path, columns) {
-  if (style === "tabs") return renderExperienceTabs(blocks);
-  if (style === "filter") return renderFilterList(blocks);
-  const filtered = blocks.filter((b) => b.heading && String(b.heading).trim());
-  if (filtered.length === 0) return "";
-  const items = blocks
-    .filter((b) => filtered.includes(b) || b.image)
-    .map((b) => {
-      // Picture-only cell, e.g. a photo filling the space beside the last card.
-      if (!b.heading && b.image) {
-        return (
-          `<li class="project-modal__row project-modal__row--image" aria-hidden="${b.image.alt ? "false" : "true"}">` +
-          `<img src="${escapeAttr(b.image.src)}" alt="${escapeHtml(b.image.alt || "")}" loading="lazy">` +
-          `</li>`
-        );
-      }
-      let heading = String(b.heading).trim();
-      let tag = b.tag || "";
-      const dated = heading.match(/\s*\(([^)]*\d{4}[^)]*)\)$/);
-      if ((style === "cards" || style === "timeline") && !tag && dated) {
-        tag = dated[1];
-        heading = heading.slice(0, dated.index);
-      }
-      const body =
-        b.body && String(b.body).trim()
-          ? `<p class="project-modal__row-desc">${linkifyText(String(b.body).trim())}</p>`
-          : "";
-      const bullets = (b.bullets || []).filter((item) => item && String(item).trim());
-      // A lone bullet reads better as a plain description.
-      const list =
-        bullets.length === 1
-          ? `<p class="project-modal__row-desc">${linkifyText(String(bullets[0]).trim())}</p>`
-          : bullets.length
-        ? `<ul class="project-modal__row-list">` +
-          bullets.map((item) => `<li>${linkifyText(String(item).trim())}</li>`).join("") +
-          `</ul>`
-        : "";
-      const tagHtml =
-        (style === "cards" || style === "timeline") && tag && !b.hideTag
-          ? `<span class="project-modal__row-tag">${escapeHtml(tag)}</span>`
-          : "";
-      return (
-        `<li class="project-modal__row"` +
-        (b.tag ? ` data-tag="${escapeAttr(String(b.tag).toLowerCase())}"` : "") +
-        (b.company ? ` data-company="${escapeAttr(String(b.company).toLowerCase())}"` : "") +
-        (b.wide ? ` data-wide` : "") +
-        (b.hideTag ? ` data-no-tag` : "") +
-        `>` +
-        (b.company ? `<span class="project-modal__row-company">${escapeHtml(b.company)}</span>` : "") +
-        `<span class="project-modal__row-title">` +
-        (b.href
-          ? `<a href="${escapeAttr(b.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(heading)}</a>`
-          : escapeHtml(heading)) +
-        `</span>` +
-        body +
-        list +
-        tagHtml +
-        `</li>`
-      );
-    })
-    .join("");
-  const styleClass =
-    (style ? ` project-modal__rows--${style}` : "") +
-    (columns === 2 ? " project-modal__rows--two-col" : "");
-  const rows = `<ul class="project-modal__rows${styleClass}">${items}</ul>`;
-  if (style !== "files") return rows;
-  const dir = ["MORE", path]
-    .filter(Boolean)
-    .map((x) => String(x).replace(/[\s\u200e]+/g, " ").trim().toUpperCase().replace(/ /g, "_"))
-    .join("\\");
-  return (
-    `<div class="project-modal__files-prompt">C:\\${escapeHtml(dir)}&gt; dir</div>` +
-    rows
-  );
 }
 
 /** One body section, with its image beside, above, or below the copy. */
@@ -1241,54 +881,32 @@ function renderProjectPanel(s) {
     s.panelHeadingStyle === "band"
       ? "project-modal__panel-heading project-modal__panel-heading--band"
       : "project-modal__panel-heading";
-  // treeBlocks "flat": the first block's heading joins the band line
+  // The first block's heading joins the band line
   // ("GlobalFoundries, Device Engineering Intern (Summer 2026)") and its bullets branch off it.
-  const flat = s.treeBlocks === "flat" ? s.blocks[0] : null;
+  const flat = s.blocks[0];
   // A trailing "(Summer 2026)" on the role becomes its own date, set apart.
-  const role = flat?.heading ? String(flat.heading).trim() : "";
+  const role = flat.heading ? String(flat.heading).trim() : "";
   const dated = role.match(/\s*\(([^)]*\d{4}[^)]*)\)$/);
-  const title = flat
-    ? `<h3 class="${headingClass}">` +
-      `<span class="project-modal__band-who">${escapeHtml(label.replace(/^[\s‎]+/, ""))}` +
-      (role
-        ? `<span class="project-modal__band-sub">, ${escapeHtml(dated ? role.slice(0, dated.index) : role)}</span>`
-        : "") +
-      `</span>` +
-      (dated ? `<span class="project-modal__band-date">${escapeHtml(dated[1])}</span>` : "") +
-      `</h3>`
-    : `<h3 class="${headingClass}">${escapeHtml(label)}</h3>`;
-  const bodyInner = flat
-    ? renderTreeNodes(
-        [flat.body, ...(flat.bullets || [])]
-          .filter((x) => x && String(x).trim())
-          .map((x) => ({ kind: "text", label: String(x).trim() })),
-      )
-    : s.textColumns
-    ? renderProjectPanelTextColumns(s.blocks)
-    : s.rowBlocks
-    ? renderProjectPanelRowBlocks(s.blocks, s.rowStyle, label, s.columns)
-    : s.treeBlocks
-      ? renderProjectPanelTreeBlocks(s.blocks)
-      : s.blocks.map(renderProjectPanelBlock).join("");
+  const title =
+    `<h3 class="${headingClass}">` +
+    `<span class="project-modal__band-who">${escapeHtml(label.replace(/^[\s‎]+/, ""))}` +
+    (role
+      ? `<span class="project-modal__band-sub">, ${escapeHtml(dated ? role.slice(0, dated.index) : role)}</span>`
+      : "") +
+    `</span>` +
+    (dated ? `<span class="project-modal__band-date">${escapeHtml(dated[1])}</span>` : "") +
+    `</h3>`;
+  const bodyInner = renderTreeNodes(
+    [flat.body, ...(flat.bullets || [])]
+      .filter((x) => x && String(x).trim())
+      .map((x) => String(x).trim()),
+  );
   const titleOnly = bodyInner.trim().length === 0;
   const wrapClass = titleOnly
     ? "project-modal__experience-panel project-modal__experience-panel--title-only"
     : "project-modal__experience-panel";
-  const bodyClass = s.rowBlocks
-    ? "project-modal__experience-panel-body project-modal__experience-panel-body--rows"
-    : s.treeBlocks
-      ? "project-modal__experience-panel-body project-modal__experience-panel-body--tree"
-      : "project-modal__experience-panel-body";
-  if (s.collapsible && !titleOnly) {
-    const n = s.blocks.filter((x) => x.heading && String(x.heading).trim()).length;
-    const asFiles = s.rowStyle === "files" || s.countAs === "files";
-    return renderCollapsiblePanel(
-      headingClass,
-      label,
-      `<div class="${bodyClass}">${bodyInner}</div>`,
-      asFiles ? `${n} files` : `(${n})`,
-    );
-  }
+  const bodyClass =
+    "project-modal__experience-panel-body project-modal__experience-panel-body--tree";
   return (
     `<div class="${wrapClass}">` +
     title +
@@ -1377,9 +995,8 @@ function renderLinksToggle(label, bullets) {
 function renderSectionWithSideImage(s) {
   const copyHtml = renderProjectSection(s);
   const mediaHtml = s.image ? renderSectionImageBlock(s.image) : "";
-  const flip = s.imageLeft ? " project-modal__section-split--image-left" : "";
   return (
-    `<div class="project-modal__section-split${flip}">` +
+    `<div class="project-modal__section-split">` +
     `<div class="project-modal__section-split-copy">${copyHtml}</div>` +
     `<div class="project-modal__section-split-media">${mediaHtml}</div>` +
     `</div>`
@@ -1449,206 +1066,6 @@ function escapeAttr(str) {
     .replace(/</g, "&lt;");
 }
 
-/** @param {HTMLElement} modal */
-function destroyGalleryYtPlayer(modal) {
-  if (!modal || !modal._galleryYtPlayer) return;
-  try {
-    modal._galleryYtPlayer.destroy();
-  } catch (_) {}
-  modal._galleryYtPlayer = null;
-}
-
-function renderProjectGalleryBlock() {
-  return (
-    `<div class="project-modal__media project-modal__media--gallery">` +
-    `<div class="project-modal__gallery" role="region" aria-label="Media gallery">` +
-    `<div class="project-modal__gallery-stage">` +
-    `<button type="button" class="project-modal__gallery-nav project-modal__gallery-nav--prev" data-gallery-prev aria-label="Previous item"></button>` +
-    `<div class="project-modal__gallery-center">` +
-    `<div class="project-modal__gallery-frame" data-gallery-frame></div>` +
-    `<p class="project-modal__gallery-counter" data-gallery-counter></p>` +
-    `<p class="project-modal__gallery-caption" data-gallery-caption></p>` +
-    `</div>` +
-    `<button type="button" class="project-modal__gallery-nav project-modal__gallery-nav--next" data-gallery-next aria-label="Next item"></button>` +
-    `</div>` +
-    `</div></div>`
-  );
-}
-
-/**
- * @param {HTMLElement} modal
- * @param {HTMLElement} root
- * @param {ProjectGalleryItem[]} items
- */
-function wireProjectGallery(modal, root, items) {
-  const frame = root.querySelector("[data-gallery-frame]");
-  const prev = root.querySelector("[data-gallery-prev]");
-  const next = root.querySelector("[data-gallery-next]");
-  const counter = root.querySelector("[data-gallery-counter]");
-  const captionEl = root.querySelector("[data-gallery-caption]");
-  if (!frame || !prev || !next || !counter || !captionEl || items.length === 0)
-    return;
-
-  if (modal._galleryKeydown) {
-    document.removeEventListener("keydown", modal._galleryKeydown);
-    delete modal._galleryKeydown;
-  }
-
-  let index = 0;
-
-  function updateNavState() {
-    const n = items.length;
-    prev.disabled = index <= 0;
-    next.disabled = index >= n - 1;
-  }
-
-  function renderSlide() {
-    destroyGalleryYtPlayer(modal);
-    const prevVideo = frame.querySelector("video");
-    if (prevVideo) {
-      prevVideo.pause();
-    }
-
-    frame.innerHTML = "";
-    frame.classList.remove("project-modal__gallery-frame--yt");
-    const item = items[index];
-    if (item.type === "video") {
-      const mat = document.createElement("div");
-      mat.className = "project-modal__gallery-mat";
-      const v = document.createElement("video");
-      v.className = "project-modal__gallery-video";
-      v.src = item.src;
-      v.controls = true;
-      v.playsInline = true;
-      v.setAttribute("preload", "metadata");
-      if (item.alt) v.setAttribute("aria-label", item.alt);
-      mat.appendChild(v);
-      frame.appendChild(mat);
-    } else if (item.type === "embed") {
-      const videoId = extractYouTubeVideoIdFromSrc(item.src);
-      const useChromelessYt = videoId && item.youtubeShowControls !== true;
-
-      if (useChromelessYt) {
-        frame.classList.add("project-modal__gallery-frame--yt");
-        const hostId = `galleryYtHost_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-        const host = document.createElement("div");
-        host.id = hostId;
-        host.className = "project-modal__gallery-yt-host";
-        frame.appendChild(host);
-
-        const slideIndex = index;
-        const mount = () => {
-          if (slideIndex !== index) return;
-          const w = Math.max(200, Math.floor(frame.clientWidth));
-          const maxH = Math.min(520, Math.floor(window.innerHeight * 0.7));
-          const h = Math.min(maxH, Math.max(160, Math.round((w * 9) / 16)));
-          void loadYouTubeIframeAPI().then(() => {
-            if (slideIndex !== index) return;
-            const pv = {
-              playsinline: 1,
-              rel: 0,
-              modestbranding: 1,
-              controls: 0,
-              fs: 0,
-              iv_load_policy: 3,
-              disablekb: 1,
-              origin: window.location.origin,
-            };
-            if (item.youtubeAutoplay === true) {
-              pv.autoplay = 1;
-              pv.mute = 1;
-            }
-            if (item.youtubeLoop === true) {
-              pv.loop = 1;
-              pv.playlist = videoId;
-            }
-            modal._galleryYtPlayer = new window.YT.Player(hostId, {
-              width: w,
-              height: h,
-              videoId,
-              playerVars: pv,
-            });
-          });
-        };
-        requestAnimationFrame(() => requestAnimationFrame(mount));
-      } else {
-        const iframe = document.createElement("iframe");
-        iframe.className = "project-modal__gallery-embed";
-        iframe.src = applyYouTubeEmbedParams(item.src, item);
-        iframe.loading = "lazy";
-        iframe.title = item.alt || "YouTube video player";
-        iframe.setAttribute(
-          "referrerpolicy",
-          "strict-origin-when-cross-origin",
-        );
-        iframe.setAttribute("allowfullscreen", "");
-        iframe.setAttribute(
-          "allow",
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen",
-        );
-        frame.appendChild(iframe);
-      }
-    } else {
-      const mat = document.createElement("div");
-      mat.className = "project-modal__gallery-mat";
-      const img = document.createElement("img");
-      img.className = "project-modal__gallery-image";
-      img.src = item.src;
-      img.alt = item.alt || "";
-      img.loading = index === 0 ? "eager" : "lazy";
-      mat.appendChild(img);
-      frame.appendChild(mat);
-    }
-
-    counter.textContent = `${index + 1} / ${items.length}`;
-    captionEl.textContent = item.caption ? item.caption : "";
-    updateNavState();
-  }
-
-  function step(delta) {
-    const n = items.length;
-    const nextIndex = index + delta;
-    if (nextIndex < 0 || nextIndex >= n) return;
-    index = nextIndex;
-    renderSlide();
-  }
-
-  prev.addEventListener("click", () => step(-1));
-  next.addEventListener("click", () => step(1));
-
-  /** @param {KeyboardEvent} e */
-  function onKeydown(e) {
-    if (modal.hidden) return;
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      step(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      step(1);
-    }
-  }
-
-  document.addEventListener("keydown", onKeydown);
-  modal._galleryKeydown = onKeydown;
-
-  renderSlide();
-}
-
-/**
- * @param {ProjectImage[]} images
- * @returns {string}
- */
-/** Optional crop position and zoom; zoom grows from the side the crop is pinned to. */
-function imageStyleAttr(img) {
-  const rules = [];
-  if (img.position) rules.push(`object-position: ${img.position}`);
-  if (img.zoom && img.zoom !== 1) {
-    rules.push(`transform: scale(${Number(img.zoom)})`);
-    rules.push(`transform-origin: ${img.position || "center"}`);
-  }
-  return rules.length ? ` style="${escapeAttr(rules.join("; "))}"` : "";
-}
-
 function renderProjectFigureHtmlFromImages(images) {
   if (!images || images.length === 0) return "";
   return images
@@ -1659,9 +1076,7 @@ function renderProjectFigureHtmlFromImages(images) {
       else if (img.fit === "wide") fitClass = " project-modal__image--wide";
       return (
         `<figure class="project-modal__figure">` +
-        `<img class="project-modal__image${fitClass}" src="${escapeAttr(img.src)}" alt="${escapeHtml(alt)}"` +
-        imageStyleAttr(img) +
-        ` loading="lazy">` +
+        `<img class="project-modal__image${fitClass}" src="${escapeAttr(img.src)}" alt="${escapeHtml(alt)}" loading="lazy">` +
         `</figure>`
       );
     })
@@ -1679,48 +1094,23 @@ function renderSectionImageBlock(image) {
 }
 
 function renderProjectImageBlock(data) {
-  let figuresHtml = "";
-
-  if (data.images && data.images.length > 0) {
-    figuresHtml = renderProjectFigureHtmlFromImages(data.images);
-  } else if (data.imageSrc) {
-    figuresHtml = renderProjectFigureHtmlFromImages([
-      { src: data.imageSrc, alt: data.imageAlt || "Project image" },
-    ]);
-  }
-
-  const headingText =
-    data.images && data.images.length > 1 ? "Project images" : "Project image";
-  const heading = `<h3 class="project-modal__media-heading">${headingText}</h3>`;
-
-  if (figuresHtml) {
-    return `<div class="project-modal__media">${heading}${figuresHtml}</div>`;
-  }
-
+  const figuresHtml = renderProjectFigureHtmlFromImages(data.images);
+  if (!figuresHtml) return "";
+  const headingText = data.images.length > 1 ? "Project images" : "Project image";
   return (
     `<div class="project-modal__media">` +
-    `<h3 class="project-modal__media-heading">Project image</h3>` +
-    `<div class="project-modal__image-placeholder" role="img" aria-label="No project image yet">` +
-    `<span class="project-modal__image-placeholder-icon" aria-hidden="true">▣</span>` +
-    `<span class="project-modal__image-placeholder-text">Image placeholder</span>` +
-    `<span class="project-modal__image-placeholder-hint">Add an <code>images</code> array or <code>imageSrc</code> for this project in main.js</span>` +
-    `</div></div>`
+    `<h3 class="project-modal__media-heading">${headingText}</h3>` +
+    figuresHtml +
+    `</div>`
   );
 }
 
 function closeProjectModal() {
   const modal = document.getElementById("projectModal");
   if (!modal) return;
-  destroyGalleryYtPlayer(modal);
-  if (modal._galleryKeydown) {
-    document.removeEventListener("keydown", modal._galleryKeydown);
-    delete modal._galleryKeydown;
-  }
-  const modalPanel = modal.querySelector(".project-modal__panel");
-  modalPanel?.classList.remove("project-modal__panel--gallery");
-  modalPanel?.classList.remove("project-modal__panel--more-work");
-  modalPanel?.classList.remove("project-modal__panel--wide");
-  unmountTitleBarTabs(modal);
+  modal
+    .querySelector(".project-modal__panel")
+    ?.classList.remove("project-modal__panel--more-work");
   modal.hidden = true;
   document.body.classList.remove("modal-open");
   setBackgroundInert(false);
@@ -2011,8 +1401,6 @@ document.addEventListener("DOMContentLoaded", () => {
   wireLauncher();
   wireWindowFocus();
   wireProjectIcons();
-  wireExperienceTabs();
-  wireFilterLists();
   wireProjectModal();
   wireProjectOpeners();
   wireSkipLink();
@@ -2031,4 +1419,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setActiveLauncher(notepadWin);
   }
   syncDesktopLayoutMode(notepadWin);
+  fitWindowToContent(notepadWin);
+  // The web font changes line heights once it loads, so measure again.
+  document.fonts?.ready.then(() => fitWindowToContent(notepadWin));
 });
