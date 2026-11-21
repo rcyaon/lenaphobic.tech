@@ -1779,6 +1779,30 @@ button:focus-visible,
     text-decoration: none;
 }
 
+/* Left arrow's click area starts past the corner resize handle; its hover
+   shade extends back under the glyph without blocking the handle */
+#notepad .notepad-status a.notepad-status__arrow:first-child {
+    width: 20px;
+    margin-left: 8px;
+    justify-content: flex-start;
+}
+
+#notepad .notepad-status a.notepad-status__arrow:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -8px;
+    z-index: -1;
+    pointer-events: none;
+}
+
+#notepad .notepad-status a.notepad-status__arrow:first-child:hover {
+    background: none;
+}
+
+#notepad .notepad-status a.notepad-status__arrow:first-child:hover::before {
+    background: #e2e2e2;
+}
+
 #notepad .notepad-status a,
 #notepad .notepad-status a:visited {
     color: #1a1a1a;
