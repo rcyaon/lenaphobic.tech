@@ -1012,31 +1012,6 @@ body {
     line-height: 1.6;
 }
 
-/* Webring: small muted lowercase footer line (masonjwang.com / brookejoseph.com) */
-.about-webring {
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 8px;
-    margin-top: 20px;
-    margin-bottom: 0;
-    font-size: 11px;
-    font-weight: 400;
-    text-transform: uppercase;
-    color: #6f6f6f;
-}
-
-.about-webring a,
-.about-webring a:visited {
-    color: #6f6f6f;
-    text-decoration: none;
-}
-
-.about-webring a:hover {
-    color: #1a1a1a;
-    text-decoration: underline;
-}
-
 /* Contact Window */
 .contact-window {
     /* Bottom-left: 40px above the taskbar (60px) for this 209px-tall window,
@@ -1320,7 +1295,7 @@ button:focus-visible,
 }
 
 .about-cta {
-    margin-top: 0;
+    margin-top: 14px;
 }
 
 /* Tighter About spacing so the notepad window can be shorter */
@@ -1435,12 +1410,6 @@ button:focus-visible,
     margin-bottom: -5px;
 }
 
-/* Webring arrows stay plain; only the name is underlined */
-#notepad .about-webring a:first-child,
-#notepad .about-webring a:last-child {
-    border-bottom: 0;
-    background: none;
-}
 
 /* Awards / Scholarships: band heading toggles its entries (link styled like "favorites") */
 .project-modal__panel-toggle {
@@ -1727,11 +1696,6 @@ button:focus-visible,
     text-decoration: underline;
 }
 
-#notepad .about-webring a:first-child,
-#notepad .about-webring a:last-child {
-    text-decoration: none;
-}
-
 .project-modal__body--more-work .project-modal__panel-toggle .project-modal__panel-toggle-text,
 .project-modal__body--more-work .project-modal__panel-toggle:hover .project-modal__panel-toggle-text {
     text-decoration: underline;
@@ -1772,9 +1736,74 @@ button:focus-visible,
     }
 }
 
-/* Webring sits in the bottom-right corner of the About window */
-.about-webring {
-    justify-content: flex-end;
+/* Notepad-style status bar along the bottom of the About window, holding the webring */
+.notepad-status {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    /* Small left inset so the arrow glyph lines up with the window's text edge */
+    padding: 0 10px 0 4px;
+    background: #f3f3f3;
+    border-top: 1px solid #6f6f6f;
+    font-size: 11px;
+    color: #1a1a1a;
+}
+
+.notepad-status__ring {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+#notepad .notepad-status a.notepad-status__arrow {
+    /* Sits above the resize layer so the whole button takes the click */
+    position: relative;
+    z-index: 201;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 26px;
+    /* The arrow glyph sits low in the font, so lift it level with the text */
+    padding-bottom: 4px;
+    font-size: 15px;
+    line-height: 1;
+}
+
+#notepad .notepad-status a.notepad-status__arrow:hover {
+    color: #1a1a1a;
+    background: #e2e2e2;
+    text-decoration: none;
+}
+
+#notepad .notepad-status a,
+#notepad .notepad-status a:visited {
+    color: #1a1a1a;
+    text-decoration: none;
+}
+
+#notepad .notepad-status a:hover {
+    color: #6f6f6f;
+    text-decoration: underline;
+}
+
+/* Webring name matches the muted "Ln 1, Col 73" and darkens on hover */
+#notepad .notepad-status a:not(.notepad-status__arrow),
+#notepad .notepad-status a:not(.notepad-status__arrow):visited {
+    color: #6f6f6f;
+    text-transform: uppercase;
+}
+
+#notepad .notepad-status a:not(.notepad-status__arrow):hover {
+    color: #1a1a1a;
+}
+
+.notepad-status__pos {
+    color: #6f6f6f;
+    white-space: nowrap;
 }
 
 /* Company names above the work exp cards: bold and black */

@@ -248,12 +248,12 @@ const PROJECTS = {
           {
             isHtml: true,
             body: `<div class="more-note">
-<p>I got into electronics the hard way: open it up, figure out why it works, try to make it do something else. That turned into wiring circuits, then teaching PCB design, JavaScript, and CNC workshops to K-12 students with <a href="https://daysofservice.hackclub.com/" target="_blank" rel="noopener noreferrer">Hack Club<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
-<p>In high school I built <a href="https://csr.samsung.com/en/story/inspiring-journeys/together-we-can-keep-our-school-safe" target="_blank" rel="noopener noreferrer">Pathfinder<span class="visually-hidden"> (opens in a new tab)</span></a>, a mesh of light- and sound-sensing devices that guides crowds to safety during emergencies. CNET covered it. My team won Samsung Solve for Tomorrow nationally three times, the only school ever to win more than once, for over $300k in prizes. At MIT MITES I built an autonomous soccer robot.</p>
+<p>I got into electronics by taking things apart to see why they worked. That turned into wiring circuits, and later teaching PCB design, JavaScript, and CNC workshops to K-12 students with <a href="https://daysofservice.hackclub.com/" target="_blank" rel="noopener noreferrer">Hack Club<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
+<p>In high school I built <a href="https://csr.samsung.com/en/story/inspiring-journeys/together-we-can-keep-our-school-safe" target="_blank" rel="noopener noreferrer">Pathfinder<span class="visually-hidden"> (opens in a new tab)</span></a>, a mesh of light- and sound-sensing devices that guides crowds to safety during emergencies. CNET covered it, and my team won Samsung Solve for Tomorrow nationally three times, the only school ever to win more than once, for over $300k in prizes. I also built an autonomous soccer robot at MIT MITES.</p>
 <p>College took me down to the chip level. I built TinyRV1, a 5-stage pipelined RISC-V processor in Verilog, ran it on a Cyclone V FPGA, and added an accumulate accelerator that cut a benchmark from 126 cycles to 31.</p>
 <img class="more-note__img" src="images/rv1.png" alt="TinyRV1 pipelined datapath diagram">
-<p>Building chips made me curious about the other side of hardware: who gets funded, and why. I was 1&nbsp;of&nbsp;15 in Dorm Room Fund’s Blueprint investor track and externed for the CEO of upskill through Girls in VC. I’m most drawn to American Dynamism: companies rebuilding the chips, factories, and supply chains the country runs on.</p>
-<p>Along the way: ASML Innovators Scholar (1&nbsp;of&nbsp;20), CrowdStrike NextGen Scholar (1&nbsp;of&nbsp;8), Google Generation Scholar (1&nbsp;of&nbsp;50 in North America), and Amazon Future Engineer.</p>
+<p>Building chips made me curious about who gets funded in hardware, and why. I was 1&nbsp;of&nbsp;15 in Dorm Room Fund’s Blueprint investor track and externed for the CEO of upskill through Girls in VC. I’m most drawn to American Dynamism: companies rebuilding the chips, factories, and supply chains the country runs on.</p>
+<p>Along the way I was an ASML Innovators Scholar (1&nbsp;of&nbsp;20), CrowdStrike NextGen Scholar (1&nbsp;of&nbsp;8), Google Generation Scholar (1&nbsp;of&nbsp;50 in North America), and Amazon Future Engineer.</p>
 </div>`,
           },
         ],
@@ -742,6 +742,122 @@ function fitWindowToContent(win) {
     win.style.height = `${win.offsetHeight + overflow}px`;
     clampWindowToViewport(win);
   }
+}
+
+const SCATTER_MARGIN = 14;
+const SCATTER_GAP = 18;
+/** Windows whose left or top edges are this close read as lined up. */
+const SCATTER_MIN_OFFSET = 36;
+const SCATTER_SCALES = [1, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64, 0.58];
+
+/** Set once the visitor drags or resizes, so we never move their windows. */
+let windowsArrangedByUser = false;
+
+function scatterableWindows() {
+  return windows()
+    .filter(
+      (w) =>
+        !w.classList.contains("is-closed") &&
+        !w.classList.contains("is-minimized") &&
+        !w.classList.contains("is-maximized"),
+    )
+    .sort(
+      (a, b) =>
+        b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight,
+    );
+}
+
+function boxesTouch(a, b, gap) {
+  return (
+    a.left < b.left + b.width + gap &&
+    b.left < a.left + a.width + gap &&
+    a.top < b.top + b.height + gap &&
+    b.top < a.top + a.height + gap
+  );
+}
+
+function visibleWindowsOverlap() {
+  const boxes = scatterableWindows().map((w) => ({
+    left: w.offsetLeft,
+    top: w.offsetTop,
+    width: w.offsetWidth,
+    height: w.offsetHeight,
+  }));
+  return boxes.some((a, i) => boxes.slice(i + 1).some((b) => boxesTouch(a, b, 0)));
+}
+
+/** Try random spots, largest window first. Returns null if they can't all fit. */
+function findScatter(sizes, vw, vh, minOffset) {
+  const randomIn = (max) =>
+    SCATTER_MARGIN + Math.random() * Math.max(0, max - SCATTER_MARGIN * 2);
+
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const placed = [];
+    for (const size of sizes) {
+      if (size.width + SCATTER_MARGIN * 2 > vw) break;
+      if (size.height + SCATTER_MARGIN * 2 > vh) break;
+      for (let tries = 0; tries < 40; tries++) {
+        const box = {
+          ...size,
+          left: Math.round(randomIn(vw - size.width)),
+          top: Math.round(randomIn(vh - size.height)),
+        };
+        const fits = placed.every(
+          (other) =>
+            !boxesTouch(box, other, SCATTER_GAP) &&
+            Math.abs(box.left - other.left) >= minOffset &&
+            Math.abs(box.top - other.top) >= minOffset,
+        );
+        if (fits) {
+          placed.push(box);
+          break;
+        }
+      }
+    }
+    if (placed.length === sizes.length) return placed;
+  }
+  return null;
+}
+
+/** Scatter the open windows without overlap, shrinking only if the screen demands it. */
+function scatterWindows() {
+  if (useSingleWindowMobileMode()) return;
+  const wins = scatterableWindows();
+  if (!wins.length) return;
+
+  const { w: vw, h: vh } = workAreaSize();
+  const base = wins.map((win) => ({
+    win,
+    width: win.offsetWidth,
+    height: win.offsetHeight,
+  }));
+
+  for (const minOffset of [SCATTER_MIN_OFFSET, 0]) {
+    for (const scale of SCATTER_SCALES) {
+      const sizes = base.map(({ win, width, height }) => {
+        win.style.width = `${Math.max(MIN_W, Math.round(width * scale))}px`;
+        win.style.height = `${Math.max(MIN_H, Math.round(height * scale))}px`;
+        return { win, width: win.offsetWidth, height: win.offsetHeight };
+      });
+      const layout = findScatter(sizes, vw, vh, minOffset);
+      if (layout) {
+        layout.forEach(({ win, left, top }) => {
+          win.style.left = `${left}px`;
+          win.style.top = `${top}px`;
+          win.style.right = "auto";
+          win.style.bottom = "auto";
+        });
+        return;
+      }
+    }
+  }
+
+  // Too small to separate them: keep original sizes and stay on screen.
+  base.forEach(({ win, width, height }) => {
+    win.style.width = `${width}px`;
+    win.style.height = `${height}px`;
+    clampWindowToViewport(win);
+  });
 }
 
 function openProjectModal(projectId) {
@@ -1391,6 +1507,7 @@ window.addEventListener("resize", () => {
     }
     clampWindowToViewport(win);
   });
+  if (!windowsArrangedByUser && visibleWindowsOverlap()) scatterWindows();
   layoutProjectIconCluster();
 });
 
@@ -1420,6 +1537,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   syncDesktopLayoutMode(notepadWin);
   fitWindowToContent(notepadWin);
+  scatterWindows();
+  document.getElementById("desktop")?.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.target.closest(".title-bar, .resize-handle")) {
+        windowsArrangedByUser = true;
+      }
+    },
+    true,
+  );
   // The web font changes line heights once it loads, so measure again.
-  document.fonts?.ready.then(() => fitWindowToContent(notepadWin));
+  document.fonts?.ready.then(() => {
+    fitWindowToContent(notepadWin);
+    if (!windowsArrangedByUser && visibleWindowsOverlap()) scatterWindows();
+  });
 });
