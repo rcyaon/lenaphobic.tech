@@ -1039,12 +1039,12 @@ body {
 
 /* Contact Window */
 .contact-window {
-    /* Bottom-left: 40px above the taskbar (60px) for this 204px-tall window,
+    /* Bottom-left: 40px above the taskbar (60px) for this 209px-tall window,
        but never up into the File Explorer (which ends at 310px). */
-    top: max(335px, calc(100% - 304px));
+    top: max(335px, calc(100% - 309px));
     left: var(--side);
     width: 350px;
-    height: 204px !important;
+    height: 209px !important;
     z-index: 30;
 }
 
