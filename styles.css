@@ -1814,11 +1814,14 @@ button:focus-visible,
     text-decoration: underline;
 }
 
-/* Webring name matches the muted "Ln 1, Col 73" and darkens on hover */
-#notepad .notepad-status a:not(.notepad-status__arrow),
-#notepad .notepad-status a:not(.notepad-status__arrow):visited {
+/* Webring name and arrows match the muted "Ln 1, Col 73" and darken on hover */
+#notepad .notepad-status a,
+#notepad .notepad-status a:visited {
     color: #6f6f6f;
-    text-transform: uppercase;
+}
+
+#notepad .notepad-status a.notepad-status__arrow:hover {
+    color: #1a1a1a;
 }
 
 #notepad .notepad-status a:not(.notepad-status__arrow):hover {
