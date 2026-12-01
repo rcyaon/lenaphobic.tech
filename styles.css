@@ -297,7 +297,7 @@ body {
     top: 40px;
     left: var(--side);
     width: 410px;
-    height: 270px;
+    height: 250px;
     z-index: 10;
 }
 
@@ -873,7 +873,7 @@ body {
     top: max(90px, calc(100% - 640px));
     right: var(--side);
     width: 600px;
-    height: 440px;
+    height: 405px;
     z-index: 50;
 }
 
@@ -1014,12 +1014,12 @@ body {
 
 /* Contact Window */
 .contact-window {
-    /* Bottom-left: 40px above the taskbar (60px) for this 209px-tall window,
-       but never up into the File Explorer (which ends at 310px). */
-    top: max(335px, calc(100% - 309px));
+    /* Bottom-left: 40px above the taskbar (60px) for this 225px-tall window,
+       but never up into the File Explorer (which ends at 290px). */
+    top: max(315px, calc(100% - 325px));
     left: var(--side);
     width: 350px;
-    height: 209px !important;
+    height: 225px !important;
     z-index: 30;
 }
 
@@ -1283,7 +1283,7 @@ button:focus-visible,
     }
 
     .desktop--mobile .contact-window {
-        height: min(200px, 44vh) !important;
+        height: min(225px, 50vh) !important;
     }
 
     .window-launcher {
@@ -1736,101 +1736,23 @@ button:focus-visible,
     }
 }
 
-/* Notepad-style status bar along the bottom of the About window, holding the webring */
-.notepad-status {
-    flex: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    /* Small left inset so the arrow glyph lines up with the window's text edge */
-    padding: 0 10px 0 4px;
-    background: #f3f3f3;
-    border-top: 1px solid #6f6f6f;
-    font-size: 11px;
+/* About window's menu bar holds the webring; links look like the old menu items */
+#notepad .menu-bar a.menu-item,
+#notepad .menu-bar a.menu-item:visited {
     color: #1a1a1a;
-}
-
-.notepad-status__ring {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-}
-
-#notepad .notepad-status a.notepad-status__arrow {
-    /* Sits above the resize layer so the whole button takes the click */
+    text-decoration: none;
+    border: 1px solid transparent;
+    background: none;
+    padding: 4px 12px;
+    /* Sits above the resize layer so the whole item takes the click */
     position: relative;
     z-index: 201;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 28px;
-    height: 26px;
-    /* The arrow glyph sits low in the font, so lift it level with the text */
-    padding-bottom: 4px;
-    font-size: 15px;
-    line-height: 1;
 }
 
-#notepad .notepad-status a.notepad-status__arrow:hover {
-    color: #1a1a1a;
-    background: #e2e2e2;
-    text-decoration: none;
-}
-
-/* Left arrow's click area starts past the corner resize handle; its hover
-   shade extends back under the glyph without blocking the handle */
-#notepad .notepad-status a.notepad-status__arrow:first-child {
-    width: 20px;
-    margin-left: 8px;
-    justify-content: flex-start;
-}
-
-#notepad .notepad-status a.notepad-status__arrow:first-child::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 0 -8px;
-    z-index: -1;
-    pointer-events: none;
-}
-
-#notepad .notepad-status a.notepad-status__arrow:first-child:hover {
-    background: none;
-}
-
-#notepad .notepad-status a.notepad-status__arrow:first-child:hover::before {
-    background: #e2e2e2;
-}
-
-#notepad .notepad-status a,
-#notepad .notepad-status a:visited {
+#notepad .menu-bar a.menu-item:hover {
     color: #1a1a1a;
     text-decoration: none;
-}
-
-#notepad .notepad-status a:hover {
-    color: #6f6f6f;
-    text-decoration: underline;
-}
-
-/* Webring name and arrows match the muted "Ln 1, Col 73" and darken on hover */
-#notepad .notepad-status a,
-#notepad .notepad-status a:visited {
-    color: #6f6f6f;
-}
-
-#notepad .notepad-status a.notepad-status__arrow:hover {
-    color: #1a1a1a;
-}
-
-#notepad .notepad-status a:not(.notepad-status__arrow):hover {
-    color: #1a1a1a;
-}
-
-.notepad-status__pos {
-    color: #6f6f6f;
-    white-space: nowrap;
+    background: #bfbfbf;
 }
 
 /* Company names above the work exp cards: bold and black */
