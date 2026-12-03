@@ -39,7 +39,19 @@ const PROJECTS = {
     sections: [
       {
         heading: "",
-        body: "I was on Cornell Custom Silicon Systems (C2S2), a student-run chip design team. I worked on the analog subteam, where we taped out a 4.44 MS/s 8-bit differential SAR ADC in TSMC 180 nm. No one was going to hand us the design files, so we figured it out ourselves, working through Cadence Virtuoso and a lot of shared notes. One of the only <a href='https://asicnetwork.net/'>undergraduate teams</a> in the country doing this, and it worked.",
+        body: "I was on Cornell Custom Silicon Systems (C2S2), a student-run chip design team. I worked on the analog subteam, where we taped out a 4.44 MS/s 8-bit differential SAR ADC in TSMC 180 nm. No one was going to hand us the design files, so we figured it out ourselves, working through Cadence Virtuoso and a lot of shared notes. We were one of the only <a href='https://asicnetwork.net/'>undergraduate teams</a> in the country taping out our own chips, and the silicon came back working.",
+      },
+      {
+        heading: "What we built",
+        bullets: [
+          "Binary-weighted CDAC with IMCS switching, which uses roughly half the capacitors and switching energy of a conventional SAR",
+          "Bottom-plate sampling, so charge injection cancels as common mode in the differential design",
+          "Double-tail comparator with kickback cancellation and zero static power",
+        ],
+      },
+      {
+        heading: "",
+        body: "When the chips came back, the linearity was solid, and we digitized and reconstructed a real scrub jay call.",
       },
       {
         heading: "",
@@ -118,24 +130,20 @@ const PROJECTS = {
     sections: [
       { heading: "Bidirectional Level Shifter" },
       {
-        imageFirst: true,
+        imageSide: true,
         image: {
-          src: "images/level_shifter_closeup.jpg",
-          alt: "3D close-up render of the level shifter metal layers",
+          src: "https://opencircuitdesign.com/chipalooza/images/MPC9639.jpg",
+          alt: "Chipalooza bidirectional level shifter",
+          fit: "contain",
         },
         body:
-          "A 4-channel level shifter that passes signals back and forth between 1.2V and 3.3V, on the IHP SG13CMOS5L open-source PDK. Basically a TI SN74LVC8T245, except it lives inside the chip.",
-      },
-      {
-        heading: "",
-        body:
+          "A 4-channel level shifter that passes signals back and forth between 1.2V and 3.3V, on the IHP SG13CMOS5L open-source PDK. Basically a TI SN74LVC8T245, except it lives inside the chip.\n" +
           "The tricky part of going both ways is making sure the two sides never fight over the same wire. So each driver lets go right away but waits about 2 ns before grabbing on. There's also a test mode that loops the whole thing into a ring oscillator, divided down by 16 so you can actually measure it. Drawn up in xschem and laid out in KLayout.",
-      },
-      {
-        heading: "Links",
+        bulletsHeading: "Links",
         bullets: [
           "<a href='https://github.com/rcyaon/bidir-level-shifter'>GitHub repository</a>",
           "<a href='https://rcyaon.github.io/bidir-level-shifter/'>Layout viewer</a>",
+          "<a href='https://opencircuitdesign.com/chipalooza/challenge-2.html'>Chipalooza challenge #2</a>",
         ],
       },
       { variant: "divider" },
@@ -1111,8 +1119,10 @@ function renderLinksToggle(label, bullets) {
 function renderSectionWithSideImage(s) {
   const copyHtml = renderProjectSection(s);
   const mediaHtml = s.image ? renderSectionImageBlock(s.image) : "";
+  // Uncropped images keep their own shape in a narrow column instead of stretching to the text.
+  const mod = s.image?.fit === "contain" ? " project-modal__section-split--contain" : "";
   return (
-    `<div class="project-modal__section-split">` +
+    `<div class="project-modal__section-split${mod}">` +
     `<div class="project-modal__section-split-copy">${copyHtml}</div>` +
     `<div class="project-modal__section-split-media">${mediaHtml}</div>` +
     `</div>`
@@ -1190,6 +1200,7 @@ function renderProjectFigureHtmlFromImages(images) {
       let fitClass = "";
       if (img.fit === "cover") fitClass = " project-modal__image--cover";
       else if (img.fit === "wide") fitClass = " project-modal__image--wide";
+      else if (img.fit === "contain") fitClass = " project-modal__image--contain";
       return (
         `<figure class="project-modal__figure">` +
         `<img class="project-modal__image${fitClass}" src="${escapeAttr(img.src)}" alt="${escapeHtml(alt)}" loading="lazy">` +

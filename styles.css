@@ -1734,6 +1734,21 @@ button:focus-visible,
         object-fit: cover;
         object-position: center;
     }
+
+    /* Whole, uncropped image (e.g. a full chip): narrow column at its natural height */
+    .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain {
+        grid-template-columns: minmax(0, 1fr) 200px;
+        align-items: start;
+    }
+
+    .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain .project-modal__section-split-media .project-modal__media--section,
+    .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain .project-modal__section-split-media .project-modal__figure {
+        position: static;
+    }
+
+    .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain .project-modal__section-split-media .project-modal__image {
+        height: auto;
+    }
 }
 
 /* About window's menu bar holds the webring; links look like the old menu items */
@@ -1747,6 +1762,11 @@ button:focus-visible,
     /* Sits above the resize layer so the whole item takes the click */
     position: relative;
     z-index: 201;
+}
+
+/* PREV pinned left, NEXT pinned right, webring name centred between them */
+#notepad .menu-bar {
+    justify-content: space-between;
 }
 
 #notepad .menu-bar a.menu-item:hover {
