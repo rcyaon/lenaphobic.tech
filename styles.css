@@ -59,6 +59,32 @@ body {
     overflow: hidden;
 }
 
+/* Cat-and-star drawing on the desktop as dots (initDesktopArt); scatterWindows places it
+   (left/top) and the windows around it, so nothing covers it. */
+.desktop-art {
+    position: absolute;
+    right: var(--side);
+    bottom: calc(var(--desktop-chrome-bottom) + 24px);
+    /* Sized by width with the height following, so the drawing never stretches:
+       at most 40% of the screen wide and 380px (or the free height) tall.
+       --art-scale is lowered by scatterWindows when the windows need the room. */
+    --art-ratio: calc(559 / 700);
+    width: calc(
+        min(40vw, min(380px, 100vh - var(--desktop-chrome-bottom) - 48px) * var(--art-ratio))
+            * var(--art-scale, 1)
+    );
+    height: auto;
+    aspect-ratio: 559 / 700;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+}
+
+.desktop--no-art .desktop-art,
+.desktop--mobile .desktop-art {
+    display: none;
+}
+
 .window {
     position: absolute;
     background: #f3f3f3;
@@ -1014,12 +1040,12 @@ body {
 
 /* Contact Window */
 .contact-window {
-    /* Bottom-left: 40px above the taskbar (60px) for this 225px-tall window,
+    /* Bottom-left: 40px above the taskbar (60px) for this 182px-tall window,
        but never up into the File Explorer (which ends at 290px). */
-    top: max(315px, calc(100% - 325px));
+    top: max(315px, calc(100% - 282px));
     left: var(--side);
     width: 350px;
-    height: 225px !important;
+    height: 182px !important;
     z-index: 30;
 }
 
@@ -1045,18 +1071,16 @@ body {
     word-break: break-word;
 }
 
-.contact-art {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 12px;
-    line-height: 1.5;
-    white-space: pre;
-    display: inline-block;
-    vertical-align: baseline;
-    margin-right: 6px;
-}
-
 .contact-item:last-child {
     margin-bottom: 0;
+}
+
+/* Radio sign-off ("best regards from"), set apart under the links like a letter's closing */
+.contact-signoff {
+    margin-top: 8px;
+    text-align: right;
+    color: #6f6f6f;
+    font-style: italic;
 }
 
 .contact-label {
@@ -1749,30 +1773,36 @@ button:focus-visible,
     .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain .project-modal__section-split-media .project-modal__image {
         height: auto;
     }
+
+    /* Same narrow column, but on the left (Chipalooza LNA) */
+    .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain.project-modal__section-split--left {
+        grid-template-columns: 200px minmax(0, 1fr);
+    }
+
+    /* Even split between copy and image (Chipalooza level shifter) */
+    .project-modal__body:not(.project-modal__body--more-work) .project-modal__section-split--contain.project-modal__section-split--half {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
 }
 
-/* About window's menu bar holds the webring; links look like the old menu items */
-#notepad .menu-bar a.menu-item,
-#notepad .menu-bar a.menu-item:visited {
+/* Webring as launcher buttons at the right end of the taskbar */
+.launcher-webring {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+a.launcher-btn,
+a.launcher-btn:visited {
     color: #1a1a1a;
     text-decoration: none;
-    border: 1px solid transparent;
-    background: none;
-    padding: 4px 12px;
-    /* Sits above the resize layer so the whole item takes the click */
-    position: relative;
-    z-index: 201;
 }
 
-/* PREV pinned left, NEXT pinned right, webring name centred between them */
-#notepad .menu-bar {
-    justify-content: space-between;
-}
-
-#notepad .menu-bar a.menu-item:hover {
-    color: #1a1a1a;
-    text-decoration: none;
-    background: #bfbfbf;
+.launcher-btn--arrow {
+    justify-content: center;
+    min-width: 26px;
+    padding: 4px 6px;
 }
 
 /* Company names above the work exp cards: bold and black */

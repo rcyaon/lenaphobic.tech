@@ -6,7 +6,7 @@ const MIN_W = 220;
 const MIN_H = 160;
 
 /**
- * @typedef {{ src: string; alt?: string; fit?: 'contain' | 'cover' | 'wide' }} ProjectImage
+ * @typedef {{ src: string; alt?: string; fit?: 'contain' | 'cover' | 'wide'; position?: string }} ProjectImage
  * @typedef {{ heading?: string; body?: string; bullets?: string[] }} ProjectPanelBlock
  * @typedef {{
  *   heading: string;
@@ -15,6 +15,8 @@ const MIN_H = 160;
  *   image?: ProjectImage;
  *   variant?: 'divider' | 'panel';
  *   imageSide?: boolean;
+ *   imageLeft?: boolean;
+ *   imageHalf?: boolean;
  *   bulletsHeading?: string;
  *   imageFirst?: boolean;
  *   blocks?: ProjectPanelBlock[];
@@ -101,6 +103,7 @@ const PROJECTS = {
         image: {
           src: "images/chip.png",
           alt: "Brokaw bandgap reference GDS layout",
+          position: "center bottom",
         },
       },
       { variant: "divider" },
@@ -128,9 +131,10 @@ const PROJECTS = {
   chipalooza: {
     title: "CHIPALOOZA.TXT — NOTEPAD.EXE",
     sections: [
-      { heading: "Bidirectional Level Shifter" },
       {
+        heading: "Bidirectional Level Shifter",
         imageSide: true,
+        imageHalf: true,
         image: {
           src: "https://opencircuitdesign.com/chipalooza/images/MPC9639.jpg",
           alt: "Chipalooza bidirectional level shifter",
@@ -147,20 +151,22 @@ const PROJECTS = {
         ],
       },
       { variant: "divider" },
-      { heading: "Inductorless L-Band LNA" },
       {
-        imageFirst: true,
+        heading: "Inductorless L-Band LNA",
+        imageSide: true,
+        imageLeft: true,
         image: {
-          src: "images/lna_ldo_render.jpg",
-          alt: "3D render of the LNA's on-chip voltage regulator (LDO) layout",
-          fit: "wide",
+          src: "https://opencircuitdesign.com/chipalooza/images/gf180mcu_ocd_chipalooza.png",
+          alt: "Chipalooza GF180MCU chip layout",
+          fit: "contain",
         },
         body:
           "An inductorless low-noise amplifier on GF180MCU, built entirely with open-source tools. It's a first step toward a full L-band downconverter.",
         bulletsHeading: "Links",
         bullets: [
-          "<a href='https://github.com/rcyaon/cmos-lna'>GitHub repository</a>",
+          "<a href='https://github.com/sckzor/CMOS_LNA'>GitHub repository</a>",
           "<a href='https://rcyaon.github.io/cmos-lna/'>Layout viewer</a>",
+          "<a href='https://opencircuitdesign.com/chipalooza/challenge-3.html'>Chipalooza challenge #3</a>",
         ],
       },
     ],
@@ -241,6 +247,28 @@ const PROJECTS = {
                   "Designed and built OfferAnalytics, an AWS service (Lambda, Kotlin, DynamoDB) that flags unusual behavior in cross-border offers. New metrics plug in without changing the core service.",
                   "Set up real-time pipelines from the data warehouse and DynamoDB into CloudWatch and S3, so problems now get caught in under 24 hours instead of 8 days.",
                   "Reworked how alerts escalate across regions, cutting the average time to resolve an incident from 7 days to 6 hours across distributed service teams.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        // Dropdown listing clubs and projects at Olin.
+        variant: "group",
+        heading: "around olin",
+        count: "(3)",
+        sections: [
+          {
+            // Same tree lines as the work experience entries, without a heading.
+            variant: "panel",
+            treeBlocks: "flat",
+            blocks: [
+              {
+                bullets: [
+                  "Building <a href='https://buildingcmos.github.io'>CMOS</a> (Chips Made by Olin Students) so any Olin undergrad can make a chip by hand, start to finish.",
+                  "Helping lead <a href='https://olincatalyst.org/'>Olin Catalyst</a>, our entrepreneurship hub. I book our speakers and help run Catalyst Track, our $1k microgrant and mentorship program.",
+                  "Getting more Olin students into semiconductors as an EDGE Consortium Fellow. We run the <a href='https://app.notion.com/p/Olin-EDGE-Scholar-Directory-40006a00232f80b69684dc0de1c93965?source=copy_link'>Olin EDGE Scholar Directory</a>, and I built a <a href='https://github.com/rcyaon/semiconductor-jobs'>scraper</a> that tracks semiconductor internships and new-grad roles.",
                 ],
               },
             ],
@@ -784,6 +812,15 @@ function boxesTouch(a, b, gap) {
   );
 }
 
+/** The cat drawing on the desktop, as a box the windows keep clear of (null when hidden). */
+function desktopArtBox() {
+  const art = document.querySelector(".desktop-art");
+  if (!art) return null;
+  const r = art.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+
 function visibleWindowsOverlap() {
   const boxes = scatterableWindows().map((w) => ({
     left: w.offsetLeft,
@@ -791,11 +828,19 @@ function visibleWindowsOverlap() {
     width: w.offsetWidth,
     height: w.offsetHeight,
   }));
-  return boxes.some((a, i) => boxes.slice(i + 1).some((b) => boxesTouch(a, b, 0)));
+  const art = desktopArtBox();
+  const { w: vw, h: vh } = workAreaSize();
+  const artOffScreen =
+    art && (art.left < 0 || art.top < 0 || art.left + art.width > vw || art.top + art.height > vh);
+  return artOffScreen || boxes.some(
+    (a, i) =>
+      (art && boxesTouch(a, art, 0)) ||
+      boxes.slice(i + 1).some((b) => boxesTouch(a, b, 0)),
+  );
 }
 
-/** Try random spots, largest window first. Returns null if they can't all fit. */
-function findScatter(sizes, vw, vh, minOffset) {
+/** Try random spots, largest window first, clear of any obstacles. Returns null if they can't all fit. */
+function findScatter(sizes, vw, vh, minOffset, obstacles = []) {
   const randomIn = (max) =>
     SCATTER_MARGIN + Math.random() * Math.max(0, max - SCATTER_MARGIN * 2);
 
@@ -810,12 +855,14 @@ function findScatter(sizes, vw, vh, minOffset) {
           left: Math.round(randomIn(vw - size.width)),
           top: Math.round(randomIn(vh - size.height)),
         };
-        const fits = placed.every(
-          (other) =>
-            !boxesTouch(box, other, SCATTER_GAP) &&
-            Math.abs(box.left - other.left) >= minOffset &&
-            Math.abs(box.top - other.top) >= minOffset,
-        );
+        const fits =
+          obstacles.every((o) => !boxesTouch(box, o, SCATTER_GAP)) &&
+          placed.every(
+            (other) =>
+              !boxesTouch(box, other, SCATTER_GAP) &&
+              Math.abs(box.left - other.left) >= minOffset &&
+              Math.abs(box.top - other.top) >= minOffset,
+          );
         if (fits) {
           placed.push(box);
           break;
@@ -827,11 +874,234 @@ function findScatter(sizes, vw, vh, minOffset) {
   return null;
 }
 
-/** Scatter the open windows without overlap, shrinking only if the screen demands it. */
+/** Sizes to try for the art, largest first; windows never shrink for it, it is hidden instead. */
+const ART_SCALES = [1, 0.85, 0.7, 0.55, 0.4];
+/** The art always sits in the bottom-right corner of the free space. */
+const ART_ANCHORS = [[1, 1]];
+const ART_MARGIN_Y = 24;
+
+/** Put the art at an anchor in the work area (same side margin as the windows). */
+function placeDesktopArt([fx, fy]) {
+  const art = document.querySelector(".desktop-art");
+  if (!art) return;
+  const { w: vw, h: vh } = workAreaSize();
+  const mx = Math.max(24, (vw - 1400) / 2);
+  const left = mx + fx * Math.max(0, vw - mx * 2 - art.offsetWidth);
+  const top = ART_MARGIN_Y + fy * Math.max(0, vh - ART_MARGIN_Y * 2 - art.offsetHeight);
+  art.style.left = `${Math.round(left)}px`;
+  art.style.top = `${Math.round(top)}px`;
+  art.style.right = "auto";
+  art.style.bottom = "auto";
+}
+
+/**
+ * The desktop art as a field of square dots (8×8 Bayer screen over the drawing's ink).
+ * On load it prints in, spiralling out from the middle; the pointer darkens the dots it
+ * passes, and they fade back in four steps. Redrawn whenever scatterWindows resizes it.
+ */
+function initDesktopArt() {
+  const c = document.getElementById("desktopArt");
+  const ctx = c?.getContext("2d");
+  if (!c || !ctx) return;
+
+  const P = 2, DOT = 1.5, BLOCK = 8, SPIN = 1500, SHINE = 520, LIFE = 3000, RADIUS = 48;
+  // Resting dots are mid-grey; touched ones go darker, strongest tone last.
+  const INK = "#8c8c8c", TONES = ["#6e6e6e", "#4f4f4f", "#2e2e2e", "#111111"];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let plate = null, W = 0, H = 0, cols = 0, bcols = 0;
+  let dots = new Int32Array(0), dotBlock = new Int32Array(0);
+  let born = new Float32Array(0), lit = new Float32Array(0);
+  let start = 0, maxBorn = 0, raf = 0, last = 0, lastPt = null;
+
+  const bayer = (() => {
+    let ranks = [[0]];
+    for (let n = 1; n < 8; n *= 2)
+      ranks = Array.from({ length: n * 2 }, (_, y) =>
+        Array.from({ length: n * 2 }, (_, x) =>
+          ranks[y % n][x % n] * 4 + [0, 2, 3, 1][2 * (y >= n) + (x >= n)]),
+      );
+    return Float32Array.from(ranks.flat(), (v) => (v + 0.5) / 64);
+  })();
+  const jitter = (b) => {
+    let h = Math.imul(b, 73856093) ^ 0x9e3779b9;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+  };
+
+  // Dark pixels of the drawing become ink coverage (alpha).
+  const img = new Image();
+  img.onload = () => {
+    const t = document.createElement("canvas");
+    t.width = img.naturalWidth;
+    t.height = img.naturalHeight;
+    const g = t.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, t.width, t.height), px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const dark = 255 - (px[i] + px[i + 1] + px[i + 2]) / 3;
+      px[i] = px[i + 1] = px[i + 2] = 0;
+      px[i + 3] = dark > 40 ? dark : 0;
+    }
+    g.putImageData(d, 0, 0);
+    plate = t;
+    measure();
+  };
+  img.src = c.dataset.src;
+
+  function build() {
+    const t = document.createElement("canvas");
+    t.width = W;
+    t.height = H;
+    const g = t.getContext("2d", { willReadFrequently: true });
+    g.drawImage(plate, 0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H).data;
+    cols = Math.ceil(W / P);
+    const rows = Math.ceil(H / P);
+    bcols = Math.ceil(W / BLOCK);
+    // The glyph strokes thin out as the drawing shrinks, so boost their coverage to keep it legible.
+    const gain = Math.max(1, plate.width / W);
+    const on = [], blk = [];
+    for (let r = 0; r < rows; r++)
+      for (let q = 0; q < cols; q++) {
+        let sum = 0, n = 0;
+        for (let y = r * P; y < Math.min(H, r * P + P); y++)
+          for (let x = q * P; x < Math.min(W, q * P + P); x++) {
+            sum += px[(y * W + x) * 4 + 3];
+            n++;
+          }
+        if (Math.min(1, (sum / n / 255) * gain) <= bayer[(r % 8) * 8 + (q % 8)] * 0.92 + 0.03) continue;
+        on.push(r * cols + q);
+        blk.push(Math.floor((r * P) / BLOCK) * bcols + Math.floor((q * P) / BLOCK));
+      }
+    dots = Int32Array.from(on);
+    dotBlock = Int32Array.from(blk);
+
+    // Print order per block: a spiral winding out from the middle.
+    const cx = W / 2, cy = H / 2, far = Math.hypot(cx, cy) || 1;
+    const nb = bcols * Math.ceil(H / BLOCK);
+    born = new Float32Array(nb);
+    lit = new Float32Array(nb);
+    maxBorn = 0;
+    for (let b = 0; b < nb; b++) {
+      const dx = ((b % bcols) + 0.5) * BLOCK - cx, dy = (Math.floor(b / bcols) + 0.5) * BLOCK - cy;
+      const turn = (Math.atan2(dy, dx) / Math.PI / 2 + 1) % 1;
+      born[b] = ((turn + (1.6 * Math.hypot(dx, dy)) / far) / 2.6) * SPIN + jitter(b) * 90;
+    }
+    for (const b of dotBlock) maxBorn = Math.max(maxBorn, born[b]);
+  }
+
+  function measure() {
+    if (!plate) return;
+    const w = Math.round(c.clientWidth), h = Math.round(c.clientHeight);
+    if (!w || !h) return;
+    if (w === W && h === H) return;
+    W = w;
+    H = h;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = W * dpr;
+    c.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+    if (!start) start = reduceMotion ? -1e9 : performance.now() + 200;
+    kick();
+  }
+
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+    const el = now - start;
+    let busy = el < maxBorn + SHINE;
+    const tones = [[], [], [], []];
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    for (let i = 0; i < dots.length; i++) {
+      const k = dots[i], b = dotBlock[i];
+      if (el < born[b]) continue;
+      const age = el - born[b], rem = lit[b] - now;
+      const glow = Math.max(
+        age < SHINE ? 1 - age / SHINE : 0,
+        rem > 0 ? Math.ceil((4 * rem) / LIFE) / 4 : 0,
+      );
+      if (rem > 0) busy = true;
+      if (glow > 0) {
+        tones[Math.min(3, Math.ceil(glow * 4) - 1)].push(k);
+        continue;
+      }
+      ctx.rect((k % cols) * P, Math.floor(k / cols) * P, DOT, DOT);
+    }
+    ctx.fill();
+    tones.forEach((list, i) => {
+      if (!list.length) return;
+      ctx.fillStyle = TONES[i];
+      ctx.beginPath();
+      for (const k of list) ctx.rect((k % cols) * P, Math.floor(k / cols) * P, DOT, DOT);
+      ctx.fill();
+    });
+    return busy;
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (now - last < 1000 / 30) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    last = now;
+    if (draw(now) && !reduceMotion) raf = requestAnimationFrame(frame);
+  }
+  function kick() {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  function touch(x, y, now) {
+    const q0 = Math.max(0, Math.floor((x - RADIUS) / BLOCK)), q1 = Math.min(bcols - 1, Math.floor((x + RADIUS) / BLOCK));
+    const r0 = Math.max(0, Math.floor((y - RADIUS) / BLOCK)), r1 = Math.floor((y + RADIUS) / BLOCK);
+    for (let r = r0; r <= r1; r++)
+      for (let q = q0; q <= q1; q++) {
+        const b = r * bcols + q;
+        if (b >= lit.length || Math.hypot((q + 0.5) * BLOCK - x, (r + 0.5) * BLOCK - y) >= RADIUS) continue;
+        lit[b] = now + LIFE;
+      }
+  }
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (reduceMotion || !dots.length || !c.offsetParent) return;
+      const box = c.getBoundingClientRect();
+      const x = e.clientX - box.left, y = e.clientY - box.top;
+      if (x < -RADIUS || y < -RADIUS || x > box.width + RADIUS || y > box.height + RADIUS) {
+        lastPt = null;
+        return;
+      }
+      const now = performance.now();
+      // Fill in between fast moves so the trail has no gaps.
+      if (lastPt && now - lastPt.t < 130) {
+        const n = Math.ceil(Math.hypot(lastPt.x - x, lastPt.y - y) / 16);
+        for (let i = 1; i < n; i++)
+          touch(lastPt.x + ((x - lastPt.x) * i) / n, lastPt.y + ((y - lastPt.y) * i) / n, now);
+      }
+      touch(x, y, now);
+      lastPt = { x, y, t: now };
+      kick();
+    },
+    { passive: true },
+  );
+
+  new ResizeObserver(measure).observe(c);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) kick();
+  });
+}
+
+/** Scatter the open windows without overlap or covering the art, shrinking only if the screen demands it. */
 function scatterWindows() {
   if (useSingleWindowMobileMode()) return;
   const wins = scatterableWindows();
   if (!wins.length) return;
+
+  const desktop = document.getElementById("desktop");
+  desktop?.classList.remove("desktop--no-art");
 
   const { w: vw, h: vh } = workAreaSize();
   const base = wins.map((win) => ({
@@ -840,25 +1110,49 @@ function scatterWindows() {
     height: win.offsetHeight,
   }));
 
-  for (const minOffset of [SCATTER_MIN_OFFSET, 0]) {
-    for (const scale of SCATTER_SCALES) {
-      const sizes = base.map(({ win, width, height }) => {
-        win.style.width = `${Math.max(MIN_W, Math.round(width * scale))}px`;
-        win.style.height = `${Math.max(MIN_H, Math.round(height * scale))}px`;
-        return { win, width: win.offsetWidth, height: win.offsetHeight };
-      });
-      const layout = findScatter(sizes, vw, vh, minOffset);
-      if (layout) {
-        layout.forEach(({ win, left, top }) => {
-          win.style.left = `${left}px`;
-          win.style.top = `${top}px`;
-          win.style.right = "auto";
-          win.style.bottom = "auto";
+  // Shrink the art step by step before giving up on it.
+  desktop?.style.removeProperty("--art-scale");
+  const hasArt = Boolean(desktopArtBox());
+  const passes = [
+    ...(hasArt
+      ? ART_SCALES.flatMap((artScale) =>
+          ART_ANCHORS.map((anchor) => ({ artScale, anchor, scales: [1] })),
+        )
+      : []),
+    { scales: SCATTER_SCALES, hideArt: hasArt },
+  ];
+
+  for (const { artScale, anchor, scales, hideArt } of passes) {
+    if (artScale) {
+      desktop?.style.setProperty("--art-scale", String(artScale));
+      placeDesktopArt(anchor);
+    }
+    const art = artScale ? desktopArtBox() : null;
+    const obstacles = art ? [art] : [];
+    for (const minOffset of [SCATTER_MIN_OFFSET, 0]) {
+      for (const scale of scales) {
+        const sizes = base.map(({ win, width, height }) => {
+          win.style.width = `${Math.max(MIN_W, Math.round(width * scale))}px`;
+          win.style.height = `${Math.max(MIN_H, Math.round(height * scale))}px`;
+          return { win, width: win.offsetWidth, height: win.offsetHeight };
         });
-        return;
+        const layout = findScatter(sizes, vw, vh, minOffset, obstacles);
+        if (layout) {
+          // No room beside the art: hide it rather than let a window sit on it.
+          if (hideArt) desktop?.classList.add("desktop--no-art");
+          layout.forEach(({ win, left, top }) => {
+            win.style.left = `${left}px`;
+            win.style.top = `${top}px`;
+            win.style.right = "auto";
+            win.style.bottom = "auto";
+          });
+          return;
+        }
       }
     }
   }
+
+  if (hasArt) desktop?.classList.add("desktop--no-art");
 
   // Too small to separate them: keep original sizes and stay on screen.
   base.forEach(({ win, width, height }) => {
@@ -1000,7 +1294,19 @@ function renderCollapsiblePanel(headingClass, label, contentHtml, count, open = 
 
 function renderProjectPanel(s) {
   const label = s.heading && String(s.heading).trim() ? s.heading : "";
-  if (!label || !s.blocks || s.blocks.length === 0) return "";
+  if (!s.blocks || s.blocks.length === 0) return "";
+  // No heading: just the tree of lines (e.g. "around olin").
+  if (!label) {
+    const lines = s.blocks
+      .flatMap((b) => [b.body, ...(b.bullets || [])])
+      .filter((x) => x && String(x).trim())
+      .map((x) => String(x).trim());
+    return (
+      `<div class="project-modal__experience-panel">` +
+      `<div class="project-modal__experience-panel-body project-modal__experience-panel-body--tree">${renderTreeNodes(lines)}</div>` +
+      `</div>`
+    );
+  }
   const headingClass =
     s.panelHeadingStyle === "band"
       ? "project-modal__panel-heading project-modal__panel-heading--band"
@@ -1120,11 +1426,14 @@ function renderSectionWithSideImage(s) {
   const copyHtml = renderProjectSection(s);
   const mediaHtml = s.image ? renderSectionImageBlock(s.image) : "";
   // Uncropped images keep their own shape in a narrow column instead of stretching to the text.
-  const mod = s.image?.fit === "contain" ? " project-modal__section-split--contain" : "";
+  let mod = s.image?.fit === "contain" ? " project-modal__section-split--contain" : "";
+  if (s.imageLeft) mod += " project-modal__section-split--left";
+  if (s.imageHalf) mod += " project-modal__section-split--half";
+  const copy = `<div class="project-modal__section-split-copy">${copyHtml}</div>`;
+  const media = `<div class="project-modal__section-split-media">${mediaHtml}</div>`;
   return (
     `<div class="project-modal__section-split${mod}">` +
-    `<div class="project-modal__section-split-copy">${copyHtml}</div>` +
-    `<div class="project-modal__section-split-media">${mediaHtml}</div>` +
+    (s.imageLeft ? media + copy : copy + media) +
     `</div>`
   );
 }
@@ -1203,7 +1512,10 @@ function renderProjectFigureHtmlFromImages(images) {
       else if (img.fit === "contain") fitClass = " project-modal__image--contain";
       return (
         `<figure class="project-modal__figure">` +
-        `<img class="project-modal__image${fitClass}" src="${escapeAttr(img.src)}" alt="${escapeHtml(alt)}" loading="lazy">` +
+        // position: which part stays in view when the image is cropped (CSS object-position).
+        `<img class="project-modal__image${fitClass}" src="${escapeAttr(img.src)}" alt="${escapeHtml(alt)}" loading="lazy"` +
+        (img.position ? ` style="object-position: ${escapeAttr(img.position)}"` : "") +
+        `>` +
         `</figure>`
       );
     })
@@ -1524,6 +1836,7 @@ window.addEventListener("resize", () => {
 
 document.addEventListener("DOMContentLoaded", () => {
   windows().forEach(applyDefaultDimensions);
+  initDesktopArt();
   const notepadWin = document.getElementById("notepad");
   initWindows();
   wireLauncher();

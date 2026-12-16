@@ -59,6 +59,14 @@
         </svg>
         <a class="skip-link" href="#notepad">Skip to About</a>
         <main class="desktop" id="desktop">
+            <canvas
+                class="desktop-art"
+                id="desktopArt"
+                aria-hidden="true"
+                width="559"
+                height="700"
+                data-src="images/star-cat.png"
+            ></canvas>
             <!-- File Explorer Window -->
             <section
                 class="window file-explorer active"
@@ -263,13 +271,6 @@
                         </button>
                     </div>
                 </div>
-                <nav class="menu-bar" aria-label="Cybernetics webring">
-                    <a class="menu-item" href="https://cyb3r17.github.io/Cybernetics-Webring/?nav=prev&amp;from=https://www.lenaphobic.tech/"
-                        aria-label="Previous site in the Cybernetics webring">&lt;</a>
-                    <a class="menu-item" href="https://cyb3r17.github.io/Cybernetics-Webring/">CYBERNETICS WEBRING</a>
-                    <a class="menu-item" href="https://cyb3r17.github.io/Cybernetics-Webring/?nav=next&amp;from=https://www.lenaphobic.tech/"
-                        aria-label="Next site in the Cybernetics webring">&gt;</a>
-                </nav>
                 <div class="window-content notepad-content">
                     <div class="profile-section">
                         <div class="profile-image">
@@ -342,7 +343,7 @@
 
                     <div class="section" style="padding-bottom: 5px">
                         <div class="info-line about-cta">
-                            Always down to talk electronics, film, or just about anything else. If any of this resonates, say hi!
+                            I think a lot about where technology is headed, and about living with intention (blame Kierkegaard for that one). Always down to talk electronics, film, or pretty much anything. If any of this resonates, say hi!
                         </div>
                     </div>
                 </div>
@@ -364,7 +365,7 @@
                 id="contact"
                 data-window-label="Contact"
                 data-default-width="320"
-                data-default-height="225"
+                data-default-height="182"
                 aria-labelledby="contactTitle"
                 tabindex="-1"
             >
@@ -443,15 +444,8 @@
                                 ></a
                             >
                         </li>
-                        <li class="contact-item contact-item--callsign">
-                            <pre class="contact-art" aria-hidden="true">
- /)  /)
-( . . )
-(   つ📡 ˒﹚)</pre
-                            >
-                            <span class="contact-label">Callsign:</span> KJ5ITZ
-                        </li>
                     </ul>
+                    <p class="contact-signoff">73 de KJ5ITZ</p>
                 </div>
                 <div class="resize-layer" aria-hidden="true">
                     <div class="resize-handle resize-n" data-dir="n"></div>
@@ -533,6 +527,15 @@
                 >
                     <span class="launcher-btn__label">Contact</span>
                 </button>
+                <span class="launcher-webring" role="group" aria-label="Cybernetics webring">
+                    <a class="launcher-btn launcher-btn--arrow" target="_blank" rel="noopener noreferrer" href="https://cyb3r17.github.io/Cybernetics-Webring/?nav=prev&amp;from=https://www.lenaphobic.tech/"
+                        aria-label="Previous site in the Cybernetics webring (opens in a new tab)">&lt;</a>
+                    <a class="launcher-btn" target="_blank" rel="noopener noreferrer" href="https://cyb3r17.github.io/Cybernetics-Webring/">
+                        <span class="launcher-btn__label">Cybernetics webring</span><span class="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                    <a class="launcher-btn launcher-btn--arrow" target="_blank" rel="noopener noreferrer" href="https://cyb3r17.github.io/Cybernetics-Webring/?nav=next&amp;from=https://www.lenaphobic.tech/"
+                        aria-label="Next site in the Cybernetics webring (opens in a new tab)">&gt;</a>
+                </span>
             </nav>
 
             <!-- Status Bar -->
