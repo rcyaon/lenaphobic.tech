@@ -1785,26 +1785,6 @@ button:focus-visible,
     }
 }
 
-/* Webring as launcher buttons at the right end of the taskbar */
-.launcher-webring {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: auto;
-}
-
-a.launcher-btn,
-a.launcher-btn:visited {
-    color: #1a1a1a;
-    text-decoration: none;
-}
-
-.launcher-btn--arrow {
-    justify-content: center;
-    min-width: 26px;
-    padding: 4px 6px;
-}
-
 /* Company names above the work exp cards: bold and black */
 .project-modal__group-body .project-modal__panel-heading:not(.project-modal__panel-heading--band) {
     font-weight: 600;
