@@ -266,8 +266,8 @@ const PROJECTS = {
             blocks: [
               {
                 bullets: [
-                  "Building <a href='https://buildingcmos.github.io'>CMOS</a> (Chips Made by Olin Students) so any Olin undergrad can make a chip by hand, start to finish.",
-                  "Helping lead <a href='https://olincatalyst.org/'>Olin Catalyst</a>, our entrepreneurship hub. I book our speakers and help run Catalyst Track, our $1k microgrant and mentorship program.",
+                  "Building <a href='https://buildingcmos.github.io'>CMOS</a> (Chips Made by Olin Students) so any Olin undergrad can make a chip by hand.",
+                  "Helping lead <a href='https://olincatalyst.org/'>Olin Catalyst</a>, our entrepreneurship hub. I book our speakers and help run <a href='https://olincatalyst.org/track/'>Catalyst Track</a>, our $1k microgrant and mentorship program.",
                   "Getting more Olin students into semiconductors as an EDGE Consortium Fellow. We run the <a href='https://app.notion.com/p/Olin-EDGE-Scholar-Directory-40006a00232f80b69684dc0de1c93965?source=copy_link'>Olin EDGE Scholar Directory</a>, and I built a <a href='https://github.com/rcyaon/semiconductor-jobs'>scraper</a> that tracks semiconductor internships and new-grad roles.",
                 ],
               },
